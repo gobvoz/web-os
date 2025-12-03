@@ -1,23 +1,4 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Node",
-    "strict": true,
-    "strictNullChecks": true,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "baseUrl": "./",
-    "paths": {
-      "@core/*": ["core/*"],
-      "@ui/*": ["ui/*"],
-      "@fs/*": ["fs/*"],
-      "@apps/*": ["apps/*"],
-      "@sdk/*": ["sdk/*"]
-    }
-  },
-  "include": ["**/*.ts"]
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
 }
