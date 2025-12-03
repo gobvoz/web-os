@@ -11,7 +11,14 @@ export class Button extends Component<ButtonProps> {
     const btn = document.createElement('button');
     btn.innerText = this.props.label;
 
-    setEvent(btn, 'click', ev => this.props.onClick?.());
+    setEvent(btn, 'click', ev => {
+      ev.stopPropagation();
+      this.props.onClick?.();
+    });
+
+    setEvent(btn, 'pointerdown', ev => {
+      ev.stopPropagation();
+    });
 
     return btn;
   }

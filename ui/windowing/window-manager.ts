@@ -1,5 +1,6 @@
-import { Component } from '../framework/component';
-import { setEvent } from '../framework/dom';
+import { Component } from '@ui/framework/component';
+import { setEvent } from '@ui/framework/dom';
+import { Button } from '@ui/toolkit/button';
 
 interface WindowProps {
   title: string;
@@ -10,31 +11,39 @@ interface WindowProps {
 
 export class WindowComponent extends Component<WindowProps> {
   private content?: HTMLElement;
+  private element?: HTMLElement;
 
   render(): HTMLElement {
+    if (this.element) return this.element;
+
     const win = document.createElement('div');
+    this.element = win;
+
     win.style.position = 'absolute';
     win.style.top = '50px';
     win.style.left = '50px';
     win.style.width = `${this.props.width || 200}px`;
     win.style.height = `${this.props.height || 150}px`;
-    win.style.background = '#333';
-    win.style.border = '2px solid #555';
+    win.style.background = '#1a1a1a';
+    win.style.border = '1px solid #444';
+    win.style.borderRadius = '6px';
     win.style.color = 'white';
-    win.style.padding = '4px';
+    win.style.padding = '1px';
     win.style.boxSizing = 'border-box';
 
     const header = document.createElement('div');
     header.innerText = this.props.title;
-    header.style.background = '#555';
+    header.style.background = '#333';
     header.style.cursor = 'move';
     header.style.padding = '2px 4px';
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
 
-    const closeBtn = document.createElement('button');
-    closeBtn.innerText = 'X';
-    closeBtn.style.float = 'right';
-
-    setEvent(closeBtn, 'click', () => this.props.onClose?.());
+    const closeBtn = new Button({
+      label: 'X',
+      onClick: this.props.onClose,
+    }).render();
 
     header.appendChild(closeBtn);
     win.appendChild(header);
@@ -49,10 +58,14 @@ export class WindowComponent extends Component<WindowProps> {
       dragging = false;
 
     setEvent(header, 'pointerdown', ev => {
+      // if ((ev.target as HTMLElement).tagName === 'BUTTON') return;
+
       dragging = true;
       const e = ev as PointerEvent;
       offsetX = e.clientX - win.offsetLeft;
       offsetY = e.clientY - win.offsetTop;
+      // Bring to front on drag
+      if (win.parentElement) win.parentElement.appendChild(win);
     });
 
     setEvent(document, 'pointermove', ev => {
@@ -64,6 +77,12 @@ export class WindowComponent extends Component<WindowProps> {
 
     setEvent(document, 'pointerup', () => {
       dragging = false;
+    });
+
+    // Bring window to front on click anywhere inside
+    setEvent(win, 'pointerdown', ev => {
+      // if ((ev.target as HTMLElement).tagName === 'BUTTON') return;
+      if (win.parentElement) win.parentElement.appendChild(win);
     });
 
     return win;
