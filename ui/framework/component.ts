@@ -1,7 +1,21 @@
-export class Component {
-  render(): HTMLElement {
-    const el = document.createElement('div');
-    el.innerText = 'Component placeholder';
-    return el;
+import { Signal } from './reactive';
+
+export abstract class Component<Props = {}> {
+  props: Props;
+  private el?: HTMLElement;
+
+  constructor(props: Props) {
+    this.props = props;
+  }
+
+  abstract render(): HTMLElement;
+
+  mount(container: HTMLElement) {
+    this.el = this.render();
+    container.appendChild(this.el);
+  }
+
+  unmount() {
+    this.el?.remove();
   }
 }
