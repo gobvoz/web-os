@@ -1,27 +1,32 @@
-import { EventBus } from '../ipc/event-bus';
+import { EventBus } from '@core/ipc/event-bus';
+import { ProcessManager } from '@core/process/process-manager';
 import { ServiceRegistry } from './service-registry';
-import { ProcessManager } from '../process/process-manager';
 
 export class Kernel {
-  public events: EventBus;
   public services: ServiceRegistry;
-  public processes: ProcessManager;
 
   constructor() {
-    this.events = new EventBus();
     this.services = new ServiceRegistry();
-    this.processes = new ProcessManager();
   }
 
   async boot() {
     console.log('Kernel booting...');
 
     this.registerCoreServices();
+
+    // Initialize core services
+    await this.getService<EventBus>('events');
+    await this.getService<ProcessManager>('processes');
+
     console.log('Kernel ready.');
   }
 
   private registerCoreServices() {
-    this.services.register('events', this.events);
-    this.services.register('processes', this.processes);
+    this.services.registerFactory('events', () => new EventBus());
+    this.services.registerFactory('processes', () => new ProcessManager());
+  }
+
+  async getService<T>(name: string): Promise<T> {
+    return this.services.get<T>(name);
   }
 }

@@ -1,4 +1,6 @@
+import { EventBus } from '@core/ipc/event-bus';
 import { Kernel } from '@core/kernel/kernel';
+import { ProcessManager } from '@core/process/process-manager';
 import { Desktop } from '@ui/desktop/desktop';
 import { HtmlWrapper } from '@ui/framework/html-wrapper';
 import { Button } from '@ui/toolkit/button';
@@ -7,12 +9,16 @@ async function bootstrap() {
   const kernel = new Kernel();
   await kernel.boot();
 
-  kernel.events.on('test', e => {
+  const events = await kernel.getService<EventBus>('events');
+  const processes = await kernel.getService<ProcessManager>('processes');
+
+  events.on('test', e => {
     console.log('Event received:', e);
   });
 
-  kernel.events.emit('test', { message: 'test message' });
+  events.emit('test', { message: 'test message' });
 
+  // DOM
   const root = document.getElementById('root')!;
   root.innerText = '';
 
@@ -30,7 +36,7 @@ async function bootstrap() {
 
   calcWindow.mountContent(new HtmlWrapper(btn));
 
-  const pid = kernel.processes.startProcess({
+  const pid = processes.startProcess({
     name: 'DemoProc',
     start() {
       console.log('DemoProc started');
@@ -40,8 +46,8 @@ async function bootstrap() {
     },
   });
 
-  console.log('Processes:', kernel.processes.list());
-  kernel.processes.stopProcess(pid);
+  console.log('Processes:', processes.list());
+  processes.stopProcess(pid);
 }
 
 bootstrap();
