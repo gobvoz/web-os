@@ -18,6 +18,8 @@ export class Kernel {
     await this.getService<EventBus>('events');
     await this.getService<ProcessManager>('processes');
 
+    this.connectBuiltInChannels();
+
     console.log('Kernel ready.');
   }
 
@@ -28,5 +30,27 @@ export class Kernel {
 
   async getService<T>(name: string): Promise<T> {
     return this.services.get<T>(name);
+  }
+
+  // Connect built-in IPC channels
+  private async connectBuiltInChannels() {
+    const events = await this.getService<EventBus>('events');
+    const processes = await this.getService<ProcessManager>('processes');
+
+    // process ask to kill myself
+    events.on('kernel:process:kill', ({ pid }) => {
+      if (pid === undefined) {
+        console.warn('No PID provided for process kill request.');
+        return;
+      }
+
+      processes.stopProcess(pid);
+    });
+
+    // list processes request
+    events.on('kernel:process:list', _ => {
+      const list = processes.list();
+      events.emit('kernel:response', { list }, 'kernel');
+    });
   }
 }

@@ -1,42 +1,90 @@
-export interface EventPayload<T = any> {
-  type: string;
-  data?: T;
+export type EventPayload = any;
+
+export interface EventContext {
+  channel: string;
+  sender?: string;
+  timestamp: number;
 }
 
-type EventHandler<T = any> = (payload: EventPayload<T>) => void | Promise<void>;
+export type EventHandler = (payload: EventPayload, ctx: EventContext) => void | Promise<void>;
+
+export type Middleware = (
+  payload: EventPayload,
+  ctx: EventContext,
+  next: () => Promise<void>,
+) => void | Promise<void>;
 
 export class EventBus {
-  private listeners: Map<string, Set<EventHandler>> = new Map();
-  private middleware: Array<(payload: EventPayload) => EventPayload | Promise<EventPayload>> = [];
+  private handlers = new Map<string, Set<EventHandler>>();
+  private middlewares: Middleware[] = [];
 
-  on(event: string, handler: EventHandler) {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set());
+  constructor() {
+    // logging system events middleware
+    this.use(async (payload, ctx, next) => {
+      if (ctx.channel.startsWith('kernel:')) {
+        console.log(`[KernelEvent] ${ctx.channel}`, payload);
+      }
+
+      await next();
+    });
+
+    // Sandbox: prevent apps from accessing kernel channels
+    this.use(async (payload, ctx, next) => {
+      if (ctx.sender?.startsWith('app:') && ctx.channel.startsWith('kernel:')) {
+        console.warn(`App attempted to access kernel channel: ${ctx.channel}`);
+        return;
+      }
+
+      await next();
+    });
+  }
+
+  on(channel: string, handler: EventHandler) {
+    if (!this.handlers.has(channel)) {
+      this.handlers.set(channel, new Set());
     }
-    this.listeners.get(event)!.add(handler);
+    this.handlers.get(channel)!.add(handler);
   }
 
-  off(event: string, handler: EventHandler) {
-    this.listeners.get(event)?.delete(handler);
+  off(channel: string, handler: EventHandler) {
+    this.handlers.get(channel)?.delete(handler);
   }
 
-  use(mw: (payload: EventPayload) => EventPayload | Promise<EventPayload>) {
-    this.middleware.push(mw);
+  use(mw: Middleware) {
+    this.middlewares.push(mw);
   }
 
-  async emit(event: string, data?: any) {
-    let payload: EventPayload = { type: event, data };
+  async emit(channel: string, payload: EventPayload, sender?: string) {
+    const ctx: EventContext = {
+      channel,
+      sender,
+      timestamp: Date.now(),
+    };
 
-    // middleware pipeline
-    for (const mw of this.middleware) {
-      payload = await mw(payload);
-    }
-
-    const handlers = this.listeners.get(event);
+    const handlers = this.handlers.get(channel);
     if (!handlers) return;
 
     for (const handler of handlers) {
-      await handler(payload);
+      await this.runMiddlewares(payload, ctx, handler);
     }
+  }
+
+  private async runMiddlewares(
+    payload: EventPayload,
+    ctx: EventContext,
+    finalHandler: EventHandler,
+  ) {
+    let index = -1;
+
+    const next = async (): Promise<void> => {
+      index++;
+      if (index < this.middlewares.length) {
+        await this.middlewares[index](payload, ctx, next);
+      } else {
+        await finalHandler(payload, ctx);
+      }
+    };
+
+    await next();
   }
 }
