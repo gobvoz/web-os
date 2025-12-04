@@ -4,6 +4,7 @@ import { ProcessManager } from '@core/process/process-manager';
 import { Desktop } from '@ui/desktop/desktop';
 import { HtmlWrapper } from '@ui/framework/html-wrapper';
 import { Button } from '@ui/toolkit/button';
+import { WindowRenderer } from '@ui/window-renderer';
 
 async function bootstrap() {
   const kernel = new Kernel();
@@ -11,6 +12,15 @@ async function bootstrap() {
 
   const events = await kernel.getService<EventBus>('events');
   const processes = await kernel.getService<ProcessManager>('processes');
+  const renderer = new WindowRenderer(events);
+  renderer.init();
+
+  const wm = await kernel.getService('windowManager');
+
+  wm.createWindow({
+    title: 'IPC Window 1',
+    content: document.createTextNode('This is the first IPC window'),
+  });
 
   events.on('test', e => {
     console.log('Event received:', e);

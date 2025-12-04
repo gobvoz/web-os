@@ -1,3 +1,4 @@
+// TODO: deprecated, remove in future
 import { Component } from '@ui/framework/component';
 import { setEvent } from '@ui/framework/dom';
 import { Button } from '@ui/toolkit/button';
