@@ -18,6 +18,7 @@ export class Kernel {
     // Initialize core services
     await this.getService<EventBus>('events');
     await this.getService<ProcessManager>('processes');
+    await this.getService<WindowManagerService>('windowManager');
 
     this.connectBuiltInChannels();
 
@@ -32,7 +33,6 @@ export class Kernel {
     this.services.registerFactory('windowManager', async () => {
       const events = await this.getService<EventBus>('events');
       const wm = new WindowManagerService(events);
-      await wm.init();
       return wm;
     });
   }

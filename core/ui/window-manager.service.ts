@@ -10,7 +10,6 @@ export interface WindowDefinition {
 
 export class WindowManagerService {
   private windows = new Map<string, WindowDefinition>();
-  private zIndex = 10;
 
   constructor(private events: EventBus) {}
 
