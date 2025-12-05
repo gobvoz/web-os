@@ -2,6 +2,7 @@ import { EventBus } from '../ipc/event-bus';
 
 export interface WindowDefinition {
   id: string;
+  pid: number;
   title: string;
   content: HTMLElement;
   width?: number;
@@ -24,6 +25,7 @@ export class WindowManagerService {
 
     const win: WindowDefinition = {
       id,
+      pid: def.pid,
       title: def.title || 'No title',
       content: def.content,
       width: def.width || 200,
@@ -43,7 +45,9 @@ export class WindowManagerService {
   }
 
   closeWindow(id: string) {
-    this.windows.delete(id);
     this.events.emit('ui:render:window:destroy', { id }, 'kernel');
+    this.events.emit('kernel:process:kill', { pid: this.windows.get(id)?.pid }, 'kernel');
+
+    this.windows.delete(id);
   }
 }
