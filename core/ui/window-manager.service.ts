@@ -15,17 +15,9 @@ export class WindowManagerService {
   constructor(private events: EventBus) {}
 
   async init() {
-    this.events.on('ui:window:create', payload => {
-      this.createWindow(payload);
-    });
-
-    this.events.on('ui:window:close', ({ id }) => {
-      this.closeWindow(id);
-    });
-
-    this.events.on('ui:window:focus', ({ id }) => {
-      this.focusWindow(id);
-    });
+    this.events.on('ui:window:create', payload => this.createWindow(payload));
+    this.events.on('ui:window:destroy', ({ id }) => this.closeWindow(id));
+    this.events.on('ui:window:focus', ({ id }) => this.focusWindow(id));
   }
 
   createWindow(def: any) {
@@ -42,7 +34,7 @@ export class WindowManagerService {
     this.windows.set(id, win);
 
     // Notify UI to render the window
-    this.events.emit('ui:render:window', win, 'kernel');
+    this.events.emit('ui:render:window:create', win, 'kernel');
 
     return id;
   }

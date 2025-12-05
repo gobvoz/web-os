@@ -11,71 +11,82 @@ export interface WindowDefinition {
 }
 
 export class WindowRenderer {
-  constructor(private events: EventBus) {}
+  private events: EventBus;
+  private root: HTMLElement;
+
+  constructor(events: EventBus) {
+    this.events = events;
+    this.root = document.getElementById('root')!;
+  }
 
   init() {
-    this.events.on('ui:render:window', win => {
-      this.renderWindow(win);
-    });
-
-    this.events.on('ui:render:window:focus', ({ id }) => {
-      const el = document.getElementById(id);
-      if (el) el.style.zIndex = String(Date.now());
-    });
-
-    this.events.on('ui:render:window:destroy', ({ id }) => {
-      const el = document.getElementById(id);
-      if (el) el.remove();
-    });
+    this.events.on('ui:render:window:create', payload => this.renderWindow(payload));
+    this.events.on('ui:render:window:destroy', payload => this.destroyWindow(payload));
+    this.events.on('ui:render:window:focus', payload => this.focusWindow(payload));
   }
 
   renderWindow(win: WindowDefinition) {
     const wrapper = document.createElement('div');
     wrapper.id = win.id;
     wrapper.className = 'window';
-    wrapper.style.position = 'absolute';
-    wrapper.style.top = '50px';
-    wrapper.style.left = '50px';
-    wrapper.style.width = `${win.width}px`;
-    wrapper.style.height = `${win.height}px`;
-    wrapper.style.background = '#1a1a1a';
-    wrapper.style.border = '1px solid #444';
-    wrapper.style.borderRadius = '6px';
-    wrapper.style.color = 'white';
-    wrapper.style.padding = '1px';
-    wrapper.style.boxSizing = 'border-box';
-    wrapper.style.overflow = 'hidden';
 
     const titleBar = document.createElement('div');
     titleBar.className = 'title-bar';
     titleBar.innerText = win.title;
-    titleBar.style.background = '#333';
-    titleBar.style.cursor = 'move';
-    titleBar.style.padding = '2px 4px';
-    titleBar.style.display = 'flex';
-    titleBar.style.justifyContent = 'space-between';
-    titleBar.style.alignItems = 'center';
-    titleBar.style.overflow = 'hidden';
-    titleBar.style.userSelect = 'none';
-
-    // IPC focus
-    wrapper.addEventListener('pointerdown', () => {
-      this.events.emit('ui:window:focus', { id: win.id }, 'ui');
-    });
 
     const content = document.createElement('div');
     content.className = 'content';
-    content.style.padding = '4px';
     content.appendChild(win.content);
 
-    const close = document.createElement('button');
-    close.innerText = '×';
-    close.onclick = () => {
-      this.events.emit('ui:window:close', { id: win.id }, 'ui');
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'close-btn';
+
+    titleBar.appendChild(closeBtn);
+    wrapper.append(titleBar, content);
+    this.root.appendChild(wrapper);
+
+    // TODO: rewrite with dom events (./framework/dem.ts)
+    // IPC
+    closeBtn.onclick = evt => {
+      evt.stopPropagation();
+      this.events.emit('ui:window:destroy', { id: win.id }, 'ui');
+    };
+    closeBtn.onpointerdown = evt => {
+      evt.stopPropagation();
+    };
+    wrapper.addEventListener('pointerdown', () => {
+      this.events.emit('ui:window:focus', { id: win.id }, 'ui');
+    });
+    titleBar.onpointerdown = e => this.initDrag(e, wrapper);
+  }
+
+  focusWindow(payload: { id: string }) {
+    const win = document.getElementById(payload.id);
+
+    if (win?.parentElement) win.parentElement.appendChild(win);
+  }
+
+  destroyWindow(payload: { id: string }) {
+    const win = document.getElementById(payload.id);
+
+    if (win) win.remove();
+  }
+
+  initDrag(e: PointerEvent, el: HTMLElement) {
+    const startX = e.clientX - el.offsetLeft;
+    const startY = e.clientY - el.offsetTop;
+
+    const move = (ev: PointerEvent) => {
+      el.style.left = ev.clientX - startX + 'px';
+      el.style.top = ev.clientY - startY + 'px';
     };
 
-    titleBar.appendChild(close);
-    wrapper.append(titleBar, content);
-    document.body.append(wrapper);
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+    };
+
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
   }
 }

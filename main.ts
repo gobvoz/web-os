@@ -30,7 +30,7 @@ async function bootstrap() {
 
   // DOM
   const root = document.getElementById('root')!;
-  root.innerText = '';
+  //root.innerText = '';
 
   const desktop = new Desktop(root);
   desktop.openApp('App 1');
