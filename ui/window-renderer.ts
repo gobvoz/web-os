@@ -23,12 +23,15 @@ export class WindowRenderer {
     this.events.on('ui:render:window:create', payload => this.renderWindow(payload));
     this.events.on('ui:render:window:destroy', payload => this.destroyWindow(payload));
     this.events.on('ui:render:window:focus', payload => this.focusWindow(payload));
+    this.events.on('ui:render:window:update', payload => this.updateWindowContent(payload));
   }
 
   renderWindow(win: WindowDefinition) {
     const wrapper = document.createElement('div');
     wrapper.id = win.id;
     wrapper.className = 'window';
+    if (win.width) wrapper.style.width = win.width + 'px';
+    if (win.height) wrapper.style.height = win.height + 'px';
 
     const titleBar = document.createElement('div');
     titleBar.className = 'title-bar';
@@ -70,6 +73,19 @@ export class WindowRenderer {
     const win = document.getElementById(payload.id);
 
     if (win) win.remove();
+  }
+
+  updateWindowContent({ id, content }: WindowDefinition) {
+    const win = document.getElementById(id);
+
+    if (!win) return;
+
+    const contentEl = win.querySelector('.content');
+
+    if (contentEl) {
+      contentEl.innerHTML = '';
+      contentEl.appendChild(content);
+    }
   }
 
   initDrag(e: PointerEvent, el: HTMLElement) {

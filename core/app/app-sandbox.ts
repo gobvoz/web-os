@@ -1,3 +1,4 @@
+import { Signal } from '@ui/framework/reactive';
 import { Kernel } from '../kernel/kernel';
 
 export async function createSandbox(kernel: Kernel, pid: number) {
@@ -12,8 +13,19 @@ export async function createSandbox(kernel: Kernel, pid: number) {
 
     ui: {
       openWindow: (options: any) => {
-        events.emit('ui:window:create', { pid, ...options }, 'sandbox');
+        const state = new Signal(options.content || '');
+        const id = `win-${crypto.randomUUID()}`;
+
+        events.emit('ui:window:create', { pid, id, ...options, content: state.value }, 'sandbox');
+
+        return { id, state };
+      },
+
+      updateWindowContent: (id: string, content: HTMLElement) => {
+        events.emit('ui:window:update', { id, content }, 'sandbox');
       },
     },
+
+    Signal,
   };
 }

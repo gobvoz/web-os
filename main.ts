@@ -11,17 +11,34 @@ async function bootstrap() {
   const renderer = new WindowRenderer(events);
   renderer.init();
 
-  // run test app
   const loader = new AppLoader();
   const apps = new AppRuntimeService(kernel, loader);
 
+  // run test app
   const calculatorDef = {
     id: 'calculator',
     name: 'Calculator',
     entry: '/apps/calculator/main.ts',
   };
-
   apps.startApp(calculatorDef);
+  // end test app
+
+  // run test app
+  const CounterDef = {
+    id: 'counter',
+    name: 'Counter',
+    entry: '/apps/counter/main.ts',
+  };
+  apps.startApp(CounterDef);
+  // end test app
+
+  // run test app
+  const ClockDef = {
+    id: 'clock',
+    name: 'clock',
+    entry: '/apps/clock/main.ts',
+  };
+  apps.startApp(ClockDef);
   // end test app
 }
 

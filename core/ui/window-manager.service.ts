@@ -18,6 +18,7 @@ export class WindowManagerService {
     this.events.on('ui:window:create', payload => this.createWindow(payload));
     this.events.on('ui:window:destroy', ({ id }) => this.closeWindow(id));
     this.events.on('ui:window:focus', ({ id }) => this.focusWindow(id));
+    this.events.on('ui:window:update', winDefinition => this.updateWindowContent(winDefinition));
   }
 
   createWindow(def: any) {
@@ -28,8 +29,8 @@ export class WindowManagerService {
       pid: def.pid,
       title: def.title || 'No title',
       content: def.content,
-      width: def.width || 200,
-      height: def.height || 150,
+      width: def.width,
+      height: def.height,
     };
 
     this.windows.set(id, win);
@@ -49,5 +50,13 @@ export class WindowManagerService {
     this.events.emit('kernel:process:kill', { pid: this.windows.get(id)?.pid }, 'kernel');
 
     this.windows.delete(id);
+  }
+
+  updateWindowContent({ id, content }: WindowDefinition) {
+    const win = this.windows.get(id);
+
+    if (!win) return;
+
+    this.events.emit('ui:render:window:update', { id, content }, 'kernel');
   }
 }
