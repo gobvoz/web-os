@@ -9,6 +9,13 @@ export async function createSandbox(kernel: Kernel, pid: number) {
       send: (channel: string, data: any) => {
         events.emit(`app:${pid}:${channel}`, data);
       },
+      on: (channel: string, callback: (data: any) => void) => {
+        events.on(`app:${pid}:${channel}`, callback);
+      },
+      // TODO: remove this (only for system apps)
+      systemOn: (channel: string, callback: (data: any) => void) => {
+        events.on(`${channel}`, callback);
+      },
     },
 
     ui: {

@@ -14,32 +14,18 @@ async function bootstrap() {
   const loader = new AppLoader();
   const apps = new AppRuntimeService(kernel, loader);
 
-  // run test app
-  const calculatorDef = {
-    id: 'calculator',
-    name: 'Calculator',
-    entry: '/apps/calculator/main.ts',
-  };
-  apps.startApp(calculatorDef);
-  // end test app
+  const systemApps = [
+    { id: 'Desktop', name: 'Desktop', entry: '/apps/system/Desktop/main.ts' },
+    { id: 'Taskbar', name: 'Taskbar', entry: '/apps/system/Taskbar/main.ts' },
+    { id: 'calculator', name: 'Calculator', entry: '/apps/user/calculator/main.ts' },
+    { id: 'counter', name: 'Counter', entry: '/apps/user/counter/main.ts' },
+    { id: 'clock', name: 'clock', entry: '/apps/user/clock/main.ts' },
+    { id: 'AppManager', name: 'AppManager', entry: '/apps/system/AppManager/main.ts' },
+  ];
 
-  // run test app
-  const CounterDef = {
-    id: 'counter',
-    name: 'Counter',
-    entry: '/apps/counter/main.ts',
-  };
-  apps.startApp(CounterDef);
-  // end test app
-
-  // run test app
-  const ClockDef = {
-    id: 'clock',
-    name: 'clock',
-    entry: '/apps/clock/main.ts',
-  };
-  apps.startApp(ClockDef);
-  // end test app
+  for (const appDef of systemApps) {
+    await apps.startApp(appDef);
+  }
 }
 
 bootstrap();
