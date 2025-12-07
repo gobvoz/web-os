@@ -2,6 +2,7 @@ import { EventBus } from '@core/ipc/event-bus';
 import { ProcessManager } from '@core/process/process-manager';
 import { WindowManagerService } from '@core/ui/window-manager.service';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import { TarGzService } from '@core/archive/targz.service';
 import { ServiceRegistry } from './service-registry';
 
 export class Kernel {
@@ -41,6 +42,8 @@ export class Kernel {
   private registerCoreServices() {
     this.services.registerFactory('events', () => new EventBus());
     this.services.registerFactory('processes', () => new ProcessManager());
+
+    this.services.registerInstance('archive', new TarGzService());
 
     // WindowManagerService lazy singleton
     this.services.registerFactory('windowManager', async () => {
