@@ -14,24 +14,24 @@ async function bootstrap() {
   const renderer = new WindowRenderer(events);
   renderer.init();
 
-  const vfs = await IndexedDBVFS.create();
-  await vfs.initDefaultStructure();
-  
-  const loader = new AppLoader(vfs);
-  const apps = new AppRuntimeService(kernel, loader);
+  const vfs = await kernel.getService<any>('vfs');
+  console.log(await vfs.readFile('/system/apps/'));
 
-  const systemApps = [
-    { id: 'Desktop', name: 'Desktop', entry: '/apps/system/Desktop/main.ts' },
-    { id: 'Taskbar', name: 'Taskbar', entry: '/apps/system/Taskbar/main.ts' },
-    { id: 'calculator', name: 'Calculator', entry: '/apps/user/calculator/main.ts' },
-    { id: 'counter', name: 'Counter', entry: '/apps/user/counter/main.ts' },
-    { id: 'clock', name: 'clock', entry: '/apps/user/clock/main.ts' },
-    { id: 'AppManager', name: 'AppManager', entry: '/apps/system/AppManager/main.ts' },
-  ];
+  //const loader = new AppLoader(vfs);
+  //const apps = new AppRuntimeService(kernel, loader);
 
-  for (const appDef of systemApps) {
-    await apps.startApp(appDef);
-  }
+  // const systemApps = [
+  //   { id: 'Desktop', name: 'Desktop', entry: '/apps/system/Desktop/main.ts' },
+  //   { id: 'Taskbar', name: 'Taskbar', entry: '/apps/system/Taskbar/main.ts' },
+  //   { id: 'calculator', name: 'Calculator', entry: '/apps/user/calculator/main.ts' },
+  //   { id: 'counter', name: 'Counter', entry: '/apps/user/counter/main.ts' },
+  //   { id: 'clock', name: 'clock', entry: '/apps/user/clock/main.ts' },
+  //   { id: 'AppManager', name: 'AppManager', entry: '/apps/system/AppManager/main.ts' },
+  // ];
+
+  // for (const appDef of systemApps) {
+  //   await apps.startApp(appDef);
+  // }
 }
 
 bootstrap();

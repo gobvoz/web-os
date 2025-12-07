@@ -1,6 +1,7 @@
 import { EventBus } from '@core/ipc/event-bus';
 import { ProcessManager } from '@core/process/process-manager';
 import { WindowManagerService } from '@core/ui/window-manager.service';
+import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { ServiceRegistry } from './service-registry';
 
 export class Kernel {
@@ -13,6 +14,9 @@ export class Kernel {
   async boot() {
     console.log('Kernel booting...');
 
+    // Initialize VFS BEFORE anything else
+    await this.initVFS();
+
     this.registerCoreServices();
 
     // Initialize core services
@@ -23,6 +27,15 @@ export class Kernel {
     this.connectBuiltInChannels();
 
     console.log('Kernel ready.');
+  }
+
+  private async initVFS() {
+    const vfs = new IndexedDBVFS('vfs');
+
+    await vfs.init();
+    await vfs.initDefaultStructure();
+
+    this.services.registerInstance('vfs', vfs);
   }
 
   private registerCoreServices() {
