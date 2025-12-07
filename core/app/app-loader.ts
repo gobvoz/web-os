@@ -1,48 +1,79 @@
-import { AppManifest } from './app-manifest';
+import { AppManifest } from './app-manifest.type';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 export class AppLoader {
   constructor(private vfs: IndexedDBVFS) {}
 
+  // ---------------------------------------------
+  // MANIFEST LOADING
+  // ---------------------------------------------
   async loadManifest(id: string): Promise<AppManifest> {
-    const manifestPath = `/apps/${id}/manifest.json`;
+    const vfsPath = `/apps/${id}/manifest.json`;
 
-    const manifestFile = await this.vfs.readFile(manifestPath);
+    // 1. Try to load from VFS
+    const file = await this.vfs.readFile(vfsPath);
 
-    if (manifestFile) {
-      return JSON.parse(manifestFile);
+    if (file) {
+      try {
+        return JSON.parse(typeof file === 'string' ? file : new TextDecoder().decode(file));
+      } catch (err) {
+        throw new Error(`Invalid manifest in VFS at ${vfsPath}: ${err}`);
+      }
     }
 
-    // fallback — real file
-    const mod = await import(`/apps/${id}/manifest.json`);
-    return mod.default ?? mod;
+    // 2. fallback — system folder (real file)
+    try {
+      const mod = await import(/* @vite-ignore */ `/apps/${id}/manifest.json`);
+      return mod.default ?? mod;
+    } catch (err) {
+      throw new Error(`Manifest not found for app "${id}"`);
+    }
   }
 
+  // ---------------------------------------------
+  // ENTRYPOINT LOADING
+  // ---------------------------------------------
   async load(def: { id: string }): Promise<(api: any) => void> {
     const manifest = await this.loadManifest(def.id);
 
-    // application entry point
     const entryPath = `/apps/${manifest.id}/${manifest.entry}`;
 
-    // сначала пробуем VFS
+    // 1. Try to load from VFS
     const code = await this.vfs.readFile(entryPath);
 
     if (code) {
       return this.loadFromString(code, manifest.id);
     }
 
-    // fallback — реальный файл
+    // 2. fallback — system file
     const module = await import(/* @vite-ignore */ `/apps/${manifest.id}/${manifest.entry}`);
+
+    if (typeof module.default !== 'function') {
+      throw new Error(`Entrypoint of app "${manifest.id}" must export default function`);
+    }
+
     return module.default;
   }
 
-  private async loadFromString(code: string, id: string) {
-    const blob = new Blob([code], { type: 'text/javascript' });
-    const url = URL.createObjectURL(blob);
-    const module = await import(/* @vite-ignore */ url);
+  // ---------------------------------------------
+  // EXECUTION FROM STRING (VFS)
+  // ---------------------------------------------
+  private async loadFromString(code: string | Uint8Array, id: string): Promise<(api: any) => void> {
+    const jsCode = typeof code === 'string' ? code : new TextDecoder().decode(code);
 
-    if (!module.default) {
-      throw new Error(`VFS module for ${id} does not have default export`);
+    const blob = new Blob([jsCode], { type: 'text/javascript' });
+    const url = URL.createObjectURL(blob);
+
+    let module: any;
+    try {
+      module = await import(/* @vite-ignore */ url);
+    } finally {
+      // Clean up the object URL
+      URL.revokeObjectURL(url);
+    }
+
+    if (typeof module.default !== 'function') {
+      throw new Error(`VFS entrypoint of "${id}" must export default function`);
     }
 
     return module.default;
