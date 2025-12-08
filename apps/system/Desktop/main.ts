@@ -1,6 +1,7 @@
 export default function Desktop(api: any) {
   const container = document.createElement('div');
   container.id = 'desktop';
+  container.className = 'desktop';
   container.style.width = '100%';
   container.style.height = '100%';
   container.style.position = 'absolute';

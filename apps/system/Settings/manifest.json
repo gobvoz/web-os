@@ -1,0 +1,6 @@
+{
+  "id": "Settings",
+  "name": "Settings",
+  "entry": "main.ts",
+  "system": true
+}

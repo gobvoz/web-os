@@ -1,0 +1,6 @@
+{
+  "id": "Taskbar",
+  "name": "Taskbar",
+  "entry": "main.ts",
+  "system": true
+}

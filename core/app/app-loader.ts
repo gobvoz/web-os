@@ -1,14 +1,16 @@
 import { AppManifest } from './app-manifest.type';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
+export type AppFolder = 'system' | 'user';
+
 export class AppLoader {
   constructor(private vfs: IndexedDBVFS) {}
 
   // ---------------------------------------------
   // MANIFEST LOADING
   // ---------------------------------------------
-  async loadManifest(id: string): Promise<AppManifest> {
-    const vfsPath = `/apps/${id}/manifest.json`;
+  async loadManifest(id: string, appFolder: AppFolder = 'user'): Promise<AppManifest> {
+    const vfsPath = `/apps/${appFolder}/${id}/manifest.json`;
 
     // 1. Try to load from VFS
     const file = await this.vfs.readFile(vfsPath);
@@ -23,7 +25,7 @@ export class AppLoader {
 
     // 2. fallback — system folder (real file)
     try {
-      const mod = await import(/* @vite-ignore */ `/apps/${id}/manifest.json`);
+      const mod = await import(/* @vite-ignore */ `/apps/${appFolder}/${id}/manifest.json`);
       return mod.default ?? mod;
     } catch (err) {
       throw new Error(`Manifest not found for app "${id}"`);
@@ -33,10 +35,11 @@ export class AppLoader {
   // ---------------------------------------------
   // ENTRYPOINT LOADING
   // ---------------------------------------------
-  async load(def: { id: string }): Promise<(api: any) => void> {
-    const manifest = await this.loadManifest(def.id);
+  async load(def: { id: string; type?: string }): Promise<(api: any) => void> {
+    const appType = def.type || 'user';
+    const manifest = await this.loadManifest(def.id, appType as AppFolder);
 
-    const entryPath = `/apps/${manifest.id}/${manifest.entry}`;
+    const entryPath = `/apps/${appType}/${manifest.id}/${manifest.entry}`;
 
     // 1. Try to load from VFS
     const code = await this.vfs.readFile(entryPath);
@@ -46,7 +49,9 @@ export class AppLoader {
     }
 
     // 2. fallback — system file
-    const module = await import(/* @vite-ignore */ `/apps/${manifest.id}/${manifest.entry}`);
+    const module = await import(
+      /* @vite-ignore */ `/apps/${appType}/${manifest.id}/${manifest.entry}`
+    );
 
     if (typeof module.default !== 'function') {
       throw new Error(`Entrypoint of app "${manifest.id}" must export default function`);

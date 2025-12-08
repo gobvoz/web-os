@@ -1,0 +1,6 @@
+{
+  "id": "Desktop",
+  "name": "Desktop",
+  "entry": "main.ts",
+  "system": true
+}

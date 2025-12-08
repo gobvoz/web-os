@@ -1,0 +1,6 @@
+{
+  "id": "calculator",
+  "name": "Calculator",
+  "entry": "main.ts",
+  "system": false
+}

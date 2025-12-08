@@ -1,0 +1,6 @@
+{
+  "id": "AppManager",
+  "name": "App Manager",
+  "entry": "main.ts",
+  "system": true
+}
