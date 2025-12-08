@@ -62,6 +62,10 @@ export async function createSandbox(kernel: Kernel, pid: number) {
         const vfs = await kernel.getService<any>('vfs');
         return vfs.rm(path);
       },
+      rename: async (oldPath: string, newName: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.rename(oldPath, newName);
+      },
     },
 
     Signal,

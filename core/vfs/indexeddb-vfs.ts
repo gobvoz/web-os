@@ -5,7 +5,7 @@ export interface VFSRecord {
   type: 'file' | 'dir';
   content?: Uint8Array | string | null;
   createdAt: number;
-  updatedAt: number;
+  modifiedAt: number;
 }
 
 export class IndexedDBVFS {
@@ -132,7 +132,7 @@ export class IndexedDBVFS {
       type: 'dir',
       content: null,
       createdAt: now,
-      updatedAt: now,
+      modifiedAt: now,
     });
   }
 
@@ -178,13 +178,16 @@ export class IndexedDBVFS {
     }
 
     const now = Date.now();
+    const name = path.split('/').pop() || '';
 
     await this.put({
       path,
+      name,
+      parent,
       type: 'file',
       content: data,
       createdAt: now,
-      updatedAt: now,
+      modifiedAt: now,
     });
   }
 
@@ -214,5 +217,25 @@ export class IndexedDBVFS {
 
   async stat(path: string): Promise<VFSRecord | null> {
     return (await this.get(path)) ?? null;
+  }
+
+  async rename(oldPath: string, newName: string): Promise<void> {
+    const rec = await this.get(oldPath);
+    if (!rec) throw new Error('Record not found');
+
+    const parent = rec.parent || '/';
+    const newPath = parent === '/' ? '/' + newName : parent + '/' + newName;
+
+    // Переименовываем текущий объект
+    await this.put({ ...rec, name: newName, path: newPath });
+    await this.delete(oldPath);
+
+    // Если папка — рекурсивно переименовываем детей
+    if (rec.type === 'dir') {
+      const children = await this.readdir(newPath); // <- читаем уже по новому пути
+      for (const child of children) {
+        await this.rename(oldPath + '/' + child, child); // сохраняем имя ребёнка, путь строим внутри rename
+      }
+    }
   }
 }
