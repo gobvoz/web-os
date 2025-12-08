@@ -33,6 +33,37 @@ export async function createSandbox(kernel: Kernel, pid: number) {
       },
     },
 
+    // ------------------------------
+    // Virtual File System (VFS) operations
+    // TODO rewrite it to events
+    // ------------------------------
+    vfs: {
+      readFile: async (path: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.readFile(path);
+      },
+      writeFile: async (path: string, data: any) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.writeFile(path, data);
+      },
+      readdir: async (path: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.readdir(path);
+      },
+      stat: async (path: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.stat(path);
+      },
+      mkdir: async (path: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.mkdir(path);
+      },
+      rm: async (path: string) => {
+        const vfs = await kernel.getService<any>('vfs');
+        return vfs.rm(path);
+      },
+    },
+
     Signal,
   };
 }

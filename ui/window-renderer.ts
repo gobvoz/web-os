@@ -13,6 +13,7 @@ export interface WindowDefinition {
 export class WindowRenderer {
   private events: EventBus;
   private root: HTMLElement;
+  private zIndexCounter: number = 10;
 
   constructor(events: EventBus) {
     this.events = events;
@@ -66,7 +67,10 @@ export class WindowRenderer {
   focusWindow(payload: { id: string }) {
     const win = document.getElementById(payload.id);
 
-    if (win?.parentElement) win.parentElement.appendChild(win);
+    if (win) {
+      this.zIndexCounter++;
+      win.style.zIndex = this.zIndexCounter.toString();
+    }
   }
 
   destroyWindow(payload: { id: string }) {

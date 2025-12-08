@@ -1,5 +1,7 @@
 export interface VFSRecord {
   path: string;
+  name?: string;
+  parent?: string;
   type: 'file' | 'dir';
   content?: Uint8Array | string | null;
   createdAt: number;
@@ -33,9 +35,44 @@ export class IndexedDBVFS {
 
   async initDefaultStructure() {
     await this.mkdir('/system');
+    await this.mkdir('/system/fonts');
+    await this.mkdir('/system/drivers');
+    await this.mkdir('/system/config');
+    await this.mkdir('/system/lib');
+    await this.mkdir('/system/bin');
     await this.mkdir('/system/apps');
     await this.mkdir('/users');
-    await this.mkdir('/users/root');
+    await this.mkdir('/users/default');
+    await this.mkdir('/users/default/downloads');
+    await this.mkdir('/users/default/desktop');
+    await this.mkdir('/users/default/music');
+    await this.mkdir('/users/default/pictures');
+    await this.mkdir('/users/default/documents');
+    await this.mkdir('/users/shared');
+    await this.mkdir('/users/shared/fonts');
+    await this.mkdir('/users/shared/videos');
+    await this.mkdir('/users/shared/documents');
+    await this.mkdir('/users/shared/pictures');
+    await this.mkdir('/users/shared/music');
+    await this.mkdir('/users/shared/desktop');
+    await this.mkdir('/users/shared/downloads');
+    await this.mkdir('/users/public');
+    await this.mkdir('/users/public/desktop');
+    await this.mkdir('/users/public/videos');
+    await this.mkdir('/users/public/pictures');
+    await this.mkdir('/users/public/documents');
+    await this.mkdir('/users/public/fonts');
+    await this.mkdir('/users/public/music');
+    await this.mkdir('/users/public/downloads');
+    await this.mkdir('/users/admin');
+    await this.mkdir('/users/admin/pictures');
+    await this.mkdir('/users/admin/music');
+    await this.mkdir('/users/admin/documents');
+    await this.mkdir('/users/admin/desktop');
+    await this.mkdir('/users/admin/downloads');
+    await this.mkdir('/users/admin/documents');
+    await this.mkdir('/users/admin/desktop');
+    await this.mkdir('/users/guest');
   }
 
   // ---------------------------------------------
@@ -85,9 +122,13 @@ export class IndexedDBVFS {
     if (existing) return;
 
     const now = Date.now();
+    const name = path.split('/').pop() || '';
+    const parent = path.split('/').slice(0, -1).join('/') || '/';
 
     await this.put({
       path,
+      name,
+      parent,
       type: 'dir',
       content: null,
       createdAt: now,
