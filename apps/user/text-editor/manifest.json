@@ -1,0 +1,6 @@
+{
+  "id": "text-editor",
+  "name": "Text Editor",
+  "entry": "main.ts",
+  "system": false
+}

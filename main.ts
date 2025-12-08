@@ -25,6 +25,7 @@ async function bootstrap() {
     { id: 'counter', name: 'Counter', entry: 'main.ts' },
     { id: 'clock', name: 'Clock', entry: 'main.ts' },
     { id: 'file-manager', name: 'File Manager', entry: 'main.ts' },
+    { id: 'text-editor', name: 'Text Editor', entry: 'main.ts' },
   ];
 
   for (const appDef of systemApps) {

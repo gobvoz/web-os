@@ -40,7 +40,7 @@ export default async function (api: any) {
   treePanel.style.borderRight = '1px solid #404040';
   treePanel.style.overflowY = 'auto';
   treePanel.style.padding = '5px';
-  treePanel.style.height = 'calc(100% - 30px)';
+  treePanel.style.height = '100%';
   explorer.appendChild(treePanel);
 
   // files panel (right panel)
@@ -52,7 +52,7 @@ export default async function (api: any) {
   filePanel.style.alignContent = 'flex-start';
   filePanel.style.overflowX = 'auto';
   filePanel.style.overflowY = 'hidden';
-  filePanel.style.height = 'calc(100% - 30px)';
+  filePanel.style.height = '100%';
   filePanel.style.padding = '5px';
   explorer.appendChild(filePanel);
 
