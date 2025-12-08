@@ -1,0 +1,6 @@
+{
+  "id": "file-manager",
+  "name": "File Manager",
+  "entry": "main.ts",
+  "system": false
+}
