@@ -7,14 +7,14 @@ export async function createSandbox(kernel: Kernel, pid: number) {
   return {
     ipc: {
       send: (channel: string, data: any) => {
-        events.emit(`app:${pid}:${channel}`, data);
+        events.emit(channel, data, `app:${pid}`);
       },
       on: (channel: string, callback: (data: any) => void) => {
-        events.on(`app:${pid}:${channel}`, callback);
+        events.on(channel, callback, `app:${pid}`);
       },
       // TODO: remove this (only for system apps)
       systemOn: (channel: string, callback: (data: any) => void) => {
-        events.on(`${channel}`, callback);
+        events.on(channel, callback, `app:${pid}`);
       },
     },
 

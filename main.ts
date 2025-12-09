@@ -8,14 +8,16 @@ async function bootstrap() {
   const kernel = new Kernel();
   await kernel.boot();
 
-  const events = await kernel.getService<EventBus>('events');
-  const vfs = await kernel.getService<any>('vfs');
+  // const events = await kernel.getService<EventBus>('events');
+  // const vfs = await kernel.getService<any>('vfs');
 
-  const renderer = new WindowRenderer(events);
-  renderer.init();
+  // const renderer = new WindowRenderer(events);
+  // renderer.init();
 
-  const loader = new AppLoader(vfs);
-  const apps = new AppRuntimeService(kernel, loader);
+  // const loader = new AppLoader(vfs);
+  // const apps = new AppRuntimeService(kernel, loader);
+
+  const apps = await kernel.getService<AppRuntimeService>('appRuntime');
 
   const systemApps = [
     { id: 'Desktop', name: 'Desktop', entry: 'main.ts', type: 'system' },

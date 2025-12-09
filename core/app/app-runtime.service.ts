@@ -7,7 +7,7 @@ import { AppProcess } from './app-process';
 export class AppRuntimeService {
   constructor(private kernel: Kernel, private loader: AppLoader) {}
 
-  async startApp(def: AppDefinition) {
+  async startApp(def: AppDefinition, payload?: any): Promise<number> {
     // loading the app entry point
     const entry = await this.loader.load(def);
 
@@ -27,7 +27,7 @@ export class AppRuntimeService {
     const appProcess = new AppProcess(pid, def, entry);
 
     // starting the app process
-    appProcess.start(sandbox);
+    appProcess.start(sandbox, payload);
 
     return pid;
   }

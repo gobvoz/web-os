@@ -31,6 +31,10 @@ export class WindowRenderer {
     const wrapper = document.createElement('div');
     wrapper.id = win.id;
     wrapper.className = 'window';
+
+    this.zIndexCounter++;
+    wrapper.style.zIndex = this.zIndexCounter.toString();
+
     if (win.width) wrapper.style.width = win.width + 'px';
     if (win.height) wrapper.style.height = win.height + 'px';
 

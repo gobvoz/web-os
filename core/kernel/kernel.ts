@@ -4,6 +4,10 @@ import { WindowManagerService } from '@core/ui/window-manager.service';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { TarGzService } from '@core/archive/targz.service';
 import { ServiceRegistry } from './service-registry';
+import { AppLoader } from '@core/app/app-loader';
+import { AppRuntimeService } from '@core/app/app-runtime.service';
+import { AppRegistry } from '@core/app/app-registry';
+import { WindowRenderer } from '@ui/window-renderer';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -25,6 +29,12 @@ export class Kernel {
     await this.getService<ProcessManager>('processes');
     await this.getService<WindowManagerService>('windowManager');
 
+    await this.initAppLoader();
+    await this.initAppRuntime();
+    await this.initAppRegistry();
+
+    await this.initWindowRenderer();
+
     this.connectBuiltInChannels();
 
     console.log('Kernel ready.');
@@ -39,10 +49,36 @@ export class Kernel {
     this.services.registerInstance('vfs', vfs);
   }
 
+  private async initAppLoader() {
+    const vfs = await this.getService<any>('vfs');
+    const loader = new AppLoader(vfs);
+
+    this.services.registerInstance('appLoader', loader);
+  }
+
+  private async initAppRuntime() {
+    const loader = await this.getService<AppLoader>('appLoader');
+    const runtime = new AppRuntimeService(this, loader);
+
+    this.services.registerInstance('appRuntime', runtime);
+  }
+
+  private async initAppRegistry() {
+    const events = await this.getService<EventBus>('events');
+    const runtime = await this.getService<AppRuntimeService>('appRuntime');
+    const registry = new AppRegistry(events, runtime);
+    registry.init();
+  }
+
+  private async initWindowRenderer() {
+    const events = await this.getService<EventBus>('events');
+    const renderer = new WindowRenderer(events);
+    renderer.init();
+  }
+
   private registerCoreServices() {
     this.services.registerFactory('events', () => new EventBus());
     this.services.registerFactory('processes', () => new ProcessManager());
-
     this.services.registerInstance('archive', new TarGzService());
 
     // WindowManagerService lazy singleton
