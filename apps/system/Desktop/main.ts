@@ -28,10 +28,28 @@ export default function Desktop(api: any) {
   settingsIcon.style.cursor = 'pointer';
 
   settingsIcon.onclick = () => {
-    api.ipc.send('app:launch', { id: 'Settings' });
+    api.ipc.send('app:start', { id: 'Settings' });
+  };
+
+  // file manager icon
+  const fileManagerIcon = document.createElement('div');
+  fileManagerIcon.innerText = 'File Manager';
+  fileManagerIcon.style.width = '80px';
+  fileManagerIcon.style.height = '80px';
+  fileManagerIcon.style.margin = '10px';
+  fileManagerIcon.style.background = '#34495e';
+  fileManagerIcon.style.color = 'white';
+  fileManagerIcon.style.display = 'flex';
+  fileManagerIcon.style.alignItems = 'center';
+  fileManagerIcon.style.justifyContent = 'center';
+  fileManagerIcon.style.cursor = 'pointer';
+
+  fileManagerIcon.onclick = () => {
+    api.ipc.send('app:start', { id: 'file-manager' });
   };
 
   container.appendChild(settingsIcon);
+  container.appendChild(fileManagerIcon);
   document.body.appendChild(container);
 
   api.ipc.send('desktop:ready', {});
