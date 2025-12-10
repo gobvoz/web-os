@@ -8,30 +8,21 @@ async function bootstrap() {
   const kernel = new Kernel();
   await kernel.boot();
 
-  // const events = await kernel.getService<EventBus>('events');
-  // const vfs = await kernel.getService<any>('vfs');
+  const events = await kernel.getService<EventBus>('events');
 
-  // const renderer = new WindowRenderer(events);
-  // renderer.init();
-
-  // const loader = new AppLoader(vfs);
-  // const apps = new AppRuntimeService(kernel, loader);
-
-  const apps = await kernel.getService<AppRuntimeService>('appRuntime');
-
-  const systemApps = [
-    { id: 'Desktop', name: 'Desktop', entry: 'main.ts', type: 'system' },
-    { id: 'Taskbar', name: 'Taskbar', entry: 'main.ts', type: 'system' },
-    { id: 'AppManager', name: 'AppManager', entry: 'main.ts', type: 'system' },
-    { id: 'calculator', name: 'Calculator', entry: 'main.ts' },
-    { id: 'counter', name: 'Counter', entry: 'main.ts' },
-    { id: 'clock', name: 'Clock', entry: 'main.ts' },
-    { id: 'file-manager', name: 'File Manager', entry: 'main.ts' },
-    { id: 'text-editor', name: 'Text Editor', entry: 'main.ts' },
+  const autoRun = [
+    'Desktop',
+    'Taskbar',
+    'AppManager',
+    'calculator',
+    'counter',
+    'clock',
+    'file-manager',
+    'text-editor',
   ];
 
-  for (const appDef of systemApps) {
-    await apps.startApp(appDef);
+  for (const app of autoRun) {
+    events.emit('app:start', { id: app });
   }
 }
 

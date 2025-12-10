@@ -50,7 +50,7 @@ export class Kernel {
   }
 
   private async initAppLoader() {
-    const vfs = await this.getService<any>('vfs');
+    const vfs = await this.getService<IndexedDBVFS>('vfs');
     const loader = new AppLoader(vfs);
 
     this.services.registerInstance('appLoader', loader);
@@ -66,8 +66,8 @@ export class Kernel {
   private async initAppRegistry() {
     const events = await this.getService<EventBus>('events');
     const runtime = await this.getService<AppRuntimeService>('appRuntime');
-    const registry = new AppRegistry(events, runtime);
-    registry.init();
+    const registry = new AppRegistry(this, events, runtime);
+    await registry.init();
   }
 
   private async initWindowRenderer() {
