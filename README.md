@@ -2,9 +2,12 @@
 
 > A modern, browser-based operating system built with TypeScript from scratch. Demonstrating Staff-level engineering through custom kernel architecture, reactive UI framework, and pluggable application ecosystem.
 
+[![CI](https://github.com/gobvoz/web-os/actions/workflows/ci.yml/badge.svg)](https://github.com/gobvoz/web-os/actions/workflows/ci.yml)
+[![Deploy](https://github.com/gobvoz/web-os/actions/workflows/deploy.yml/badge.svg)](https://github.com/gobvoz/web-os/actions/workflows/deploy.yml)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-ISC-green.svg)](LICENSE)
 [![Vite](https://img.shields.io/badge/Vite-7.2-646CFF.svg)](https://vitejs.dev/)
+[![Code Style: Prettier](https://img.shields.io/badge/code_style-prettier-ff69b4.svg)](https://prettier.io/)
 
 ## 🎯 Overview
 
@@ -62,7 +65,7 @@ This project demonstrates advanced software engineering concepts typically found
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/web-os.git
+git clone https://github.com/gobvoz/web-os.git
 cd web-os
 
 # Install dependencies

@@ -1,5 +1,3 @@
-import { Signal } from './reactive';
-
 export abstract class Component<Props = {}> {
   props: Props;
   private el?: HTMLElement;

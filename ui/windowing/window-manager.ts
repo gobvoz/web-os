@@ -81,7 +81,7 @@ export class WindowComponent extends Component<WindowProps> {
     });
 
     // Bring window to front on click anywhere inside
-    setEvent(win, 'pointerdown', ev => {
+    setEvent(win, 'pointerdown', _ => {
       // if ((ev.target as HTMLElement).tagName === 'BUTTON') return;
       if (win.parentElement) win.parentElement.appendChild(win);
     });

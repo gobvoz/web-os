@@ -5,7 +5,10 @@ import { createSandbox } from './app-sandbox';
 import { AppProcess } from './app-process';
 
 export class AppRuntimeService {
-  constructor(private kernel: Kernel, private loader: AppLoader) {}
+  constructor(
+    private kernel: Kernel,
+    private loader: AppLoader,
+  ) {}
 
   async startApp(def: AppDefinition, payload?: any): Promise<number> {
     // loading the app entry point

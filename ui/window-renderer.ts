@@ -1,5 +1,4 @@
 import { EventBus } from '@core/ipc/event-bus';
-import { Button } from './toolkit/button';
 
 export interface WindowDefinition {
   id: string;

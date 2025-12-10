@@ -1,10 +1,10 @@
 {
-  "name": "y",
+  "name": "web-os",
   "version": "1.0.0",
-  "description": "",
+  "description": "A modern, browser-based operating system built with TypeScript",
   "license": "ISC",
   "author": "",
-  "type": "commonjs",
+  "type": "module",
   "main": "index.js",
   "directories": {
     "doc": "docs",
@@ -13,13 +13,25 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit",
+    "lint": "eslint . --ext .ts,.tsx",
+    "lint:fix": "eslint . --ext .ts,.tsx --fix",
+    "format": "prettier --check \"**/*.{ts,tsx,json,md}\"",
+    "format:fix": "prettier --write \"**/*.{ts,tsx,json,md}\"",
+    "test": "echo \"Tests coming soon\" && exit 0",
+    "ci": "npm run type-check && npm run lint && npm run format && npm run build"
   },
   "dependencies": {
     "typescript": "^5.9.3",
     "vite": "^7.2.6"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1"
+    "@types/node": "^24.10.1",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript-eslint": "^8.49.0"
   }
 }
