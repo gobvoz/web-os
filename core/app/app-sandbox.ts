@@ -1,8 +1,12 @@
 import { Signal } from '@ui/framework/reactive';
 import { Kernel } from '../kernel/kernel';
+import { Scheduler } from '../kernel/scheduler';
+import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 export async function createSandbox(kernel: Kernel, pid: number) {
   const events = await kernel.getService<any>('events');
+  const vfs = await kernel.getService<IndexedDBVFS>('vfs');
+  const scheduler = await kernel.getService<Scheduler>('scheduler');
 
   return {
     ipc: {
@@ -32,40 +36,23 @@ export async function createSandbox(kernel: Kernel, pid: number) {
         events.emit('ui:window:update', { id, content }, 'sandbox');
       },
     },
-
-    // ------------------------------
-    // Virtual File System (VFS) operations
-    // TODO rewrite it to events
-    // ------------------------------
+    scheduler: {
+      throttle: scheduler.throttle.bind(scheduler),
+      debounce: scheduler.debounce.bind(scheduler),
+      scheduleTask: scheduler.scheduleTask.bind(scheduler),
+      cancelTask: scheduler.cancelTask.bind(scheduler),
+      requestAnimationFrame: scheduler.requestAnimationFrame.bind(scheduler),
+      batchUpdates: scheduler.batchUpdates.bind(scheduler),
+      rateLimit: scheduler.rateLimit.bind(scheduler),
+    },
     vfs: {
-      readFile: async (path: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.readFile(path);
-      },
-      writeFile: async (path: string, data: any) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.writeFile(path, data);
-      },
-      readdir: async (path: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.readdir(path);
-      },
-      stat: async (path: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.stat(path);
-      },
-      mkdir: async (path: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.mkdir(path);
-      },
-      rm: async (path: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.rm(path);
-      },
-      rename: async (oldPath: string, newName: string) => {
-        const vfs = await kernel.getService<any>('vfs');
-        return vfs.rename(oldPath, newName);
-      },
+      readFile: async (path: string) => vfs.readFile(path),
+      writeFile: async (path: string, data: any) => vfs.writeFile(path, data),
+      readdir: async (path: string) => vfs.readdir(path),
+      stat: async (path: string) => vfs.stat(path),
+      mkdir: async (path: string) => vfs.mkdir(path),
+      rm: async (path: string) => vfs.rm(path),
+      rename: async (oldPath: string, newName: string) => vfs.rename(oldPath, newName),
     },
 
     Signal,

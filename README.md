@@ -75,7 +75,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Build for Production
 
@@ -203,7 +203,7 @@ my-app/
 ### main.ts
 
 ```typescript
-export function init(sandbox) {
+export default function (sandbox) {
   // Create window
   const window = sandbox.ui.openWindow({
     title: 'My App',
@@ -217,9 +217,15 @@ export function init(sandbox) {
 
   window.setContent(container);
 
+  // Use scheduler
+  const debouncedSave = sandbox.scheduler.debounce(() => {
+    console.log('Auto-saving...');
+  }, 1000);
+
   // IPC communication
   sandbox.ipc.on('custom-event', data => {
     console.log('Received:', data);
+    debouncedSave();
   });
 }
 ```

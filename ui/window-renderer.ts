@@ -3,7 +3,7 @@ import { EventBus } from '@core/ipc/event-bus';
 export interface WindowDefinition {
   id: string;
   title: string;
-  content: HTMLElement;
+  content: HTMLElement | string | Node;
   width?: number;
   height?: number;
   onClose?: () => void;
@@ -43,7 +43,13 @@ export class WindowRenderer {
 
     const content = document.createElement('div');
     content.className = 'content';
-    content.appendChild(win.content);
+
+    // Only append if win.content is a valid Node
+    if (win.content && win.content instanceof Node) {
+      content.appendChild(win.content);
+    } else if (typeof win.content === 'string' && win.content) {
+      content.textContent = win.content;
+    }
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'close-btn';
@@ -91,7 +97,13 @@ export class WindowRenderer {
 
     if (contentEl) {
       contentEl.innerHTML = '';
-      contentEl.appendChild(content);
+
+      // Only append if content is a valid Node
+      if (content && content instanceof Node) {
+        contentEl.appendChild(content);
+      } else if (typeof content === 'string' && content) {
+        contentEl.textContent = content;
+      }
     }
   }
 

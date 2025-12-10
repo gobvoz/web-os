@@ -1,6 +1,6 @@
 {
   "id": "counter",
   "name": "Counter",
-  "entry": "main.ts",
+  "entry": "main-scheduler-demo.ts",
   "system": false
 }

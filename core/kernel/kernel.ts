@@ -8,6 +8,7 @@ import { AppLoader } from '@core/app/app-loader';
 import { AppRuntimeService } from '@core/app/app-runtime.service';
 import { AppRegistry } from '@core/app/app-registry';
 import { WindowRenderer } from '@ui/window-renderer';
+import { Scheduler } from './scheduler';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -27,6 +28,7 @@ export class Kernel {
     // Initialize core services
     await this.getService<EventBus>('events');
     await this.getService<ProcessManager>('processes');
+    await this.getService<Scheduler>('scheduler');
     await this.getService<WindowManagerService>('windowManager');
 
     await this.initAppLoader();
@@ -79,6 +81,7 @@ export class Kernel {
   private registerCoreServices() {
     this.services.registerFactory('events', () => new EventBus());
     this.services.registerFactory('processes', () => new ProcessManager());
+    this.services.registerFactory('scheduler', () => new Scheduler());
     this.services.registerInstance('archive', new TarGzService());
 
     // WindowManagerService lazy singleton
