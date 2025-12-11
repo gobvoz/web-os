@@ -19,11 +19,17 @@ export class WindowRenderer {
   private workArea: WorkAreaService;
   private root: HTMLElement;
   private zIndexCounter: number = 10;
+  private snapPreview: HTMLElement;
 
   constructor(events: EventBus, workArea: WorkAreaService) {
     this.events = events;
     this.workArea = workArea;
     this.root = document.getElementById('root')!;
+
+    // Create snap preview overlay
+    this.snapPreview = document.createElement('div');
+    this.snapPreview.className = 'snap-preview';
+    this.root.appendChild(this.snapPreview);
   }
 
   init() {
@@ -143,6 +149,17 @@ export class WindowRenderer {
         onDragStart: () => {
           this.focusWindow({ id: win.id });
         },
+        allowSnapResize: canResize, // Only allow left/right snap for resizable windows
+        // Only provide snap helpers if window can be resized or maximized
+        snapHelpers:
+          canResize || canMaximize
+            ? {
+                getSnapZone: (x, y) => this.getSnapZone(x, y),
+                showSnapPreview: zone => this.showSnapPreview(zone),
+                hideSnapPreview: () => this.hideSnapPreview(),
+                getWorkArea: () => this.workArea.getBounds(),
+              }
+            : undefined,
       }),
     );
 
@@ -235,5 +252,63 @@ export class WindowRenderer {
         contentEl.textContent = content;
       }
     }
+  }
+
+  showSnapPreview(zone: 'top' | 'left' | 'right') {
+    const workArea = this.workArea.getBounds();
+
+    let left = 0;
+    let top = 0;
+    let width = 0;
+    let height = 0;
+
+    switch (zone) {
+      case 'top':
+        // Maximize to work area
+        left = workArea.left;
+        top = workArea.top;
+        width = workArea.width;
+        height = workArea.height;
+        break;
+      case 'left':
+        // Left half
+        left = workArea.left;
+        top = workArea.top;
+        width = workArea.width / 2;
+        height = workArea.height;
+        break;
+      case 'right':
+        // Right half
+        left = workArea.left + workArea.width / 2;
+        top = workArea.top;
+        width = workArea.width / 2;
+        height = workArea.height;
+        break;
+    }
+
+    this.snapPreview.style.left = left + 'px';
+    this.snapPreview.style.top = top + 'px';
+    this.snapPreview.style.width = width + 'px';
+    this.snapPreview.style.height = height + 'px';
+
+    // Trigger animation by adding class after a tiny delay (for initial render)
+    requestAnimationFrame(() => {
+      this.snapPreview.classList.add('visible');
+    });
+  }
+
+  hideSnapPreview() {
+    this.snapPreview.classList.remove('visible');
+  }
+
+  getSnapZone(clientX: number, clientY: number): 'top' | 'left' | 'right' | null {
+    const threshold = 10;
+    const screenWidth = window.innerWidth;
+
+    if (clientY <= threshold) return 'top';
+    if (clientX <= threshold) return 'left';
+    if (clientX >= screenWidth - threshold) return 'right';
+
+    return null;
   }
 }

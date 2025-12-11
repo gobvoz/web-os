@@ -172,3 +172,27 @@ html {
   border-color: rgba(100, 149, 237, 0.8) !important;
   box-shadow: 0 0 4px rgba(100, 149, 237, 0.6);
 }
+
+/* Snap preview overlay */
+.snap-preview {
+  position: fixed;
+  border: 1px solid #444;
+  background: #1a1a1a;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 9999;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    left 0.15s ease,
+    top 0.15s ease,
+    width 0.15s ease,
+    height 0.15s ease;
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.snap-preview.visible {
+  opacity: 0.6;
+  transform: scale(1);
+}
