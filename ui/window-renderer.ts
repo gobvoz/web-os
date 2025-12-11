@@ -169,7 +169,8 @@ export class WindowRenderer {
         resizable({
           minWidth: win.width ? Math.min(200, win.width) : 200,
           minHeight: win.height ? Math.min(150, win.height) : 150,
-          handles: ['se'],
+          boundaryConstraints: () => this.workArea.getBounds(),
+          // handles will default to all 8 positions: n, s, e, w, ne, nw, se, sw
         }),
       );
     }

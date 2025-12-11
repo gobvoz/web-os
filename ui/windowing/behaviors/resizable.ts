@@ -9,6 +9,7 @@ export interface ResizableOptions {
   maxWidth?: number;
   maxHeight?: number;
   handles?: ('n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw')[];
+  boundaryConstraints?: () => { top: number; left: number; width: number; height: number };
   onResizeStart?: (e: PointerEvent) => void;
   onResize?: (e: PointerEvent, size: { width: number; height: number }) => void;
   onResizeEnd?: (e: PointerEvent) => void;
@@ -30,7 +31,8 @@ export function resizable(options: ResizableOptions = {}) {
     minHeight = 150,
     maxWidth,
     maxHeight,
-    handles = ['se'], // Default: only bottom-right corner
+    handles = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'], // All 8 resize handles
+    boundaryConstraints,
     onResizeStart,
     onResize,
     onResizeEnd,
@@ -87,6 +89,8 @@ export function resizable(options: ResizableOptions = {}) {
 
       let newWidth = startWidth;
       let newHeight = startHeight;
+      let newLeft = startLeft;
+      let newTop = startTop;
 
       // Calculate new dimensions based on handle position
       if (currentHandle.includes('e')) {
@@ -94,23 +98,49 @@ export function resizable(options: ResizableOptions = {}) {
       }
       if (currentHandle.includes('w')) {
         newWidth = startWidth - deltaX;
-        const _newLeft = startLeft + deltaX;
-        target.style.left = startLeft + (startWidth - newWidth) + 'px';
+        newLeft = startLeft + (startWidth - newWidth);
       }
       if (currentHandle.includes('s')) {
         newHeight = startHeight + deltaY;
       }
       if (currentHandle.includes('n')) {
         newHeight = startHeight - deltaY;
-        const _newTop = startTop + deltaY;
-        target.style.top = startTop + (startHeight - newHeight) + 'px';
+        newTop = startTop + (startHeight - newHeight);
       }
 
-      // Apply constraints
+      // Apply size constraints FIRST
       newWidth = Math.max(minWidth, maxWidth ? Math.min(newWidth, maxWidth) : newWidth);
       newHeight = Math.max(minHeight, maxHeight ? Math.min(newHeight, maxHeight) : newHeight);
 
-      // Apply new dimensions
+      // Recalculate position after size constraints
+      if (currentHandle.includes('w')) {
+        newLeft = startLeft + (startWidth - newWidth);
+      }
+      if (currentHandle.includes('n')) {
+        newTop = startTop + (startHeight - newHeight);
+      }
+
+      // Apply boundary constraints to prevent window from escaping screen
+      if (boundaryConstraints) {
+        const boundary = boundaryConstraints();
+        const minVisibleWidth = 100; // Minimum visible width
+
+        // Ensure at least 100px of window width is visible
+        const maxLeft = boundary.left + boundary.width - minVisibleWidth;
+        const minLeft = boundary.left - newWidth + minVisibleWidth;
+
+        newLeft = Math.max(minLeft, Math.min(newLeft, maxLeft));
+
+        // Ensure title bar stays within top boundary
+        newTop = Math.max(boundary.top, newTop);
+
+        // Ensure window doesn't go below bottom boundary
+        newTop = Math.min(newTop, boundary.top + boundary.height - 28); // 28px for title bar
+      }
+
+      // Apply new position and dimensions
+      target.style.left = newLeft + 'px';
+      target.style.top = newTop + 'px';
       target.style.width = newWidth + 'px';
       target.style.height = newHeight + 'px';
 
