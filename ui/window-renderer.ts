@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { compose, draggable, resizable, maximizable } from './windowing/behaviors';
 
 export interface WindowDefinition {
   id: string;
@@ -58,8 +59,33 @@ export class WindowRenderer {
     wrapper.append(titleBar, content);
     this.root.appendChild(wrapper);
 
-    // TODO: rewrite with dom events (./framework/dem.ts)
-    // IPC
+    // Apply composable behaviors to window
+    const windowComponent = { el: wrapper };
+    compose(
+      draggable({
+        handle: '.title-bar',
+        onDragStart: () => {
+          // Bring to front on drag start
+          this.focusWindow({ id: win.id });
+        },
+      }),
+      resizable({
+        minWidth: win.width ? Math.min(200, win.width) : 200,
+        minHeight: win.height ? Math.min(150, win.height) : 150,
+        handles: ['se'], // Bottom-right corner only for now
+      }),
+      maximizable({
+        doubleClickToMaximize: true,
+        onMaximize: () => {
+          console.log(`Window ${win.id} maximized`);
+        },
+        onRestore: () => {
+          console.log(`Window ${win.id} restored`);
+        },
+      }),
+    )(windowComponent);
+
+    // IPC event handlers
     closeBtn.onclick = evt => {
       evt.stopPropagation();
       this.events.emit('ui:window:destroy', { id: win.id }, 'ui');
@@ -70,7 +96,6 @@ export class WindowRenderer {
     wrapper.addEventListener('pointerdown', () => {
       this.events.emit('ui:window:focus', { id: win.id }, 'ui');
     });
-    titleBar.onpointerdown = e => this.initDrag(e, wrapper);
   }
 
   focusWindow(payload: { id: string }) {
@@ -105,23 +130,5 @@ export class WindowRenderer {
         contentEl.textContent = content;
       }
     }
-  }
-
-  initDrag(e: PointerEvent, el: HTMLElement) {
-    const startX = e.clientX - el.offsetLeft;
-    const startY = e.clientY - el.offsetTop;
-
-    const move = (ev: PointerEvent) => {
-      el.style.left = ev.clientX - startX + 'px';
-      el.style.top = ev.clientY - startY + 'px';
-    };
-
-    const up = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', up);
-    };
-
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', up);
   }
 }

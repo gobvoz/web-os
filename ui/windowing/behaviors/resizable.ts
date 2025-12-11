@@ -1,0 +1,229 @@
+/**
+ * Resizable Behavior
+ * Makes any component resizable from corners and edges
+ */
+
+export interface ResizableOptions {
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+  handles?: ('n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw')[];
+  onResizeStart?: (e: PointerEvent) => void;
+  onResize?: (e: PointerEvent, size: { width: number; height: number }) => void;
+  onResizeEnd?: (e: PointerEvent) => void;
+}
+
+export interface ResizableComponent {
+  el: HTMLElement;
+}
+
+/**
+ * Applies resizable behavior to a component
+ * @example
+ * const window = new Window(props);
+ * resizable({ minWidth: 200, minHeight: 150 })(window);
+ */
+export function resizable(options: ResizableOptions = {}) {
+  const {
+    minWidth = 200,
+    minHeight = 150,
+    maxWidth,
+    maxHeight,
+    handles = ['se'], // Default: only bottom-right corner
+    onResizeStart,
+    onResize,
+    onResizeEnd,
+  } = options;
+
+  return function <T extends ResizableComponent>(component: T): T {
+    const target = component.el;
+
+    // Ensure element has position and dimensions
+    if (getComputedStyle(target).position === 'static') {
+      target.style.position = 'absolute';
+    }
+
+    let isResizing = false;
+    let startX = 0;
+    let startY = 0;
+    let startWidth = 0;
+    let startHeight = 0;
+    let startLeft = 0;
+    let startTop = 0;
+    let currentHandle = '';
+
+    // Create resize handles
+    handles.forEach(position => {
+      const handle = createResizeHandle(position);
+      target.appendChild(handle);
+
+      handle.addEventListener('pointerdown', (e: PointerEvent) => {
+        e.stopPropagation(); // Don't trigger drag
+        isResizing = true;
+        currentHandle = position;
+        startX = e.clientX;
+        startY = e.clientY;
+
+        const rect = target.getBoundingClientRect();
+        startWidth = rect.width;
+        startHeight = rect.height;
+        startLeft = rect.left;
+        startTop = rect.top;
+
+        document.body.style.userSelect = 'none';
+        onResizeStart?.(e);
+
+        document.addEventListener('pointermove', onPointerMove);
+        document.addEventListener('pointerup', onPointerUp);
+      });
+    });
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isResizing) return;
+
+      const deltaX = e.clientX - startX;
+      const deltaY = e.clientY - startY;
+
+      let newWidth = startWidth;
+      let newHeight = startHeight;
+
+      // Calculate new dimensions based on handle position
+      if (currentHandle.includes('e')) {
+        newWidth = startWidth + deltaX;
+      }
+      if (currentHandle.includes('w')) {
+        newWidth = startWidth - deltaX;
+        const _newLeft = startLeft + deltaX;
+        target.style.left = startLeft + (startWidth - newWidth) + 'px';
+      }
+      if (currentHandle.includes('s')) {
+        newHeight = startHeight + deltaY;
+      }
+      if (currentHandle.includes('n')) {
+        newHeight = startHeight - deltaY;
+        const _newTop = startTop + deltaY;
+        target.style.top = startTop + (startHeight - newHeight) + 'px';
+      }
+
+      // Apply constraints
+      newWidth = Math.max(minWidth, maxWidth ? Math.min(newWidth, maxWidth) : newWidth);
+      newHeight = Math.max(minHeight, maxHeight ? Math.min(newHeight, maxHeight) : newHeight);
+
+      // Apply new dimensions
+      target.style.width = newWidth + 'px';
+      target.style.height = newHeight + 'px';
+
+      onResize?.(e, { width: newWidth, height: newHeight });
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isResizing) return;
+
+      isResizing = false;
+      currentHandle = '';
+      document.body.style.userSelect = '';
+
+      onResizeEnd?.(e);
+
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerUp);
+    };
+
+    return component;
+  };
+}
+
+/**
+ * Creates a resize handle element for a specific position
+ */
+function createResizeHandle(position: string): HTMLElement {
+  const handle = document.createElement('div');
+  handle.className = `resize-handle resize-handle-${position}`;
+  handle.style.position = 'absolute';
+  handle.style.zIndex = '1000';
+
+  // Define handle size and hitbox
+  const size = 8;
+  const hitbox = 12; // Larger hitbox for easier grabbing
+
+  // Position and cursor based on handle location
+  const styles: Record<string, Partial<CSSStyleDeclaration>> = {
+    n: {
+      top: `-${hitbox / 2}px`,
+      left: '0',
+      right: '0',
+      height: `${hitbox}px`,
+      cursor: 'ns-resize',
+    },
+    s: {
+      bottom: `-${hitbox / 2}px`,
+      left: '0',
+      right: '0',
+      height: `${hitbox}px`,
+      cursor: 'ns-resize',
+    },
+    e: {
+      top: '0',
+      right: `-${hitbox / 2}px`,
+      bottom: '0',
+      width: `${hitbox}px`,
+      cursor: 'ew-resize',
+    },
+    w: {
+      top: '0',
+      left: `-${hitbox / 2}px`,
+      bottom: '0',
+      width: `${hitbox}px`,
+      cursor: 'ew-resize',
+    },
+    ne: {
+      top: `-${hitbox / 2}px`,
+      right: `-${hitbox / 2}px`,
+      width: `${hitbox}px`,
+      height: `${hitbox}px`,
+      cursor: 'nesw-resize',
+    },
+    nw: {
+      top: `-${hitbox / 2}px`,
+      left: `-${hitbox / 2}px`,
+      width: `${hitbox}px`,
+      height: `${hitbox}px`,
+      cursor: 'nwse-resize',
+    },
+    se: {
+      bottom: `-${hitbox / 2}px`,
+      right: `-${hitbox / 2}px`,
+      width: `${hitbox}px`,
+      height: `${hitbox}px`,
+      cursor: 'nwse-resize',
+    },
+    sw: {
+      bottom: `-${hitbox / 2}px`,
+      left: `-${hitbox / 2}px`,
+      width: `${hitbox}px`,
+      height: `${hitbox}px`,
+      cursor: 'nesw-resize',
+    },
+  };
+
+  Object.assign(handle.style, styles[position]);
+
+  // Add visual indicator (small square in corner)
+  if (['ne', 'nw', 'se', 'sw'].includes(position)) {
+    const indicator = document.createElement('div');
+    indicator.style.position = 'absolute';
+    indicator.style.width = `${size}px`;
+    indicator.style.height = `${size}px`;
+    indicator.style.background = 'rgba(255, 255, 255, 0.3)';
+    indicator.style.border = '1px solid rgba(255, 255, 255, 0.5)';
+    indicator.style.borderRadius = '2px';
+    indicator.style.top = '50%';
+    indicator.style.left = '50%';
+    indicator.style.transform = 'translate(-50%, -50%)';
+    indicator.style.pointerEvents = 'none';
+    handle.appendChild(indicator);
+  }
+
+  return handle;
+}
