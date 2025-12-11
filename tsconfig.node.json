@@ -5,5 +5,5 @@
     "moduleResolution": "node",
     "types": ["node"]
   },
-  "include": ["server/**/*", "tools/**/*"]
+  "include": ["server/**/*", "tools/**/*", "vite.config.ts", "vitest.config.ts"]
 }
