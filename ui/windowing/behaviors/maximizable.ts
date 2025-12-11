@@ -3,10 +3,13 @@
  * Adds maximize/restore functionality to components
  */
 
+import type { WorkAreaBounds } from '@core/ui/work-area.service';
+
 export interface MaximizableOptions {
   onMaximize?: () => void;
   onRestore?: () => void;
   doubleClickToMaximize?: boolean;
+  getWorkArea?: () => WorkAreaBounds;
 }
 
 export interface MaximizableComponent {
@@ -27,7 +30,7 @@ interface SavedState {
  * maximizable({ doubleClickToMaximize: true })(window);
  */
 export function maximizable(options: MaximizableOptions = {}) {
-  const { onMaximize, onRestore, doubleClickToMaximize = true } = options;
+  const { onMaximize, onRestore, doubleClickToMaximize = true, getWorkArea } = options;
 
   return function <T extends MaximizableComponent>(component: T): T {
     const target = component.el;
@@ -45,11 +48,23 @@ export function maximizable(options: MaximizableOptions = {}) {
         height: target.style.height || 'auto',
       };
 
-      // Maximize
-      target.style.left = '0';
-      target.style.top = '0';
-      target.style.width = '100%';
-      target.style.height = '100%';
+      // Get work area bounds (if provided)
+      const workArea = getWorkArea?.();
+
+      if (workArea) {
+        // Maximize to work area (excluding taskbar, etc.)
+        target.style.left = workArea.left + 'px';
+        target.style.top = workArea.top + 'px';
+        target.style.width = workArea.width + 'px';
+        target.style.height = workArea.height + 'px';
+      } else {
+        // Fallback: maximize to full screen
+        target.style.left = '0';
+        target.style.top = '0';
+        target.style.width = '100%';
+        target.style.height = '100%';
+      }
+
       target.style.transition = 'all 0.2s ease';
 
       isMaximized = true;
@@ -63,15 +78,17 @@ export function maximizable(options: MaximizableOptions = {}) {
       }, 200);
     };
 
-    const restore = () => {
+    const restore = (skipPosition = false) => {
       if (!isMaximized || !savedState) return;
 
       // Restore previous state
-      target.style.left = savedState.left;
-      target.style.top = savedState.top;
+      if (!skipPosition) {
+        target.style.left = savedState.left;
+        target.style.top = savedState.top;
+      }
       target.style.width = savedState.width;
       target.style.height = savedState.height;
-      target.style.transition = 'all 0.2s ease';
+      target.style.transition = skipPosition ? '' : 'all 0.2s ease';
 
       isMaximized = false;
       target.removeAttribute('data-maximized');
@@ -79,9 +96,11 @@ export function maximizable(options: MaximizableOptions = {}) {
       onRestore?.();
 
       // Remove transition after animation
-      setTimeout(() => {
-        target.style.transition = '';
-      }, 200);
+      if (!skipPosition) {
+        setTimeout(() => {
+          target.style.transition = '';
+        }, 200);
+      }
     };
 
     const toggle = () => {
@@ -100,18 +119,31 @@ export function maximizable(options: MaximizableOptions = {}) {
       }
     }
 
-    // Expose methods on component
-    (
-      component as unknown as {
-        maximize: () => void;
-        restore: () => void;
-        toggleMaximize: () => void;
-        isMaximized: () => boolean;
-      }
-    ).maximize = maximize;
-    (component as unknown as { restore: () => void }).restore = restore;
-    (component as unknown as { toggleMaximize: () => void }).toggleMaximize = toggle;
-    (component as unknown as { isMaximized: () => boolean }).isMaximized = () => isMaximized;
+    // Expose methods on component AND element
+    const extendedComponent = component as unknown as {
+      maximize: () => void;
+      restore: (skipPosition?: boolean) => void;
+      toggleMaximize: () => void;
+      isMaximized: () => boolean;
+    };
+
+    extendedComponent.maximize = maximize;
+    extendedComponent.restore = restore;
+    extendedComponent.toggleMaximize = toggle;
+    extendedComponent.isMaximized = () => isMaximized;
+
+    // Also attach to target element for easy access from other behaviors
+    const extendedElement = target as HTMLElement & {
+      maximize: () => void;
+      restore: (skipPosition?: boolean) => void;
+      toggleMaximize: () => void;
+      isMaximized: () => boolean;
+    };
+
+    extendedElement.maximize = maximize;
+    extendedElement.restore = restore;
+    extendedElement.toggleMaximize = toggle;
+    extendedElement.isMaximized = () => isMaximized;
 
     return component;
   };

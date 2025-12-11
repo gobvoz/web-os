@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { WorkAreaService } from '@core/ui/work-area.service';
 import { compose, draggable, resizable, maximizable } from './windowing/behaviors';
 
 export interface WindowDefinition {
@@ -7,16 +8,21 @@ export interface WindowDefinition {
   content: HTMLElement | string | Node;
   width?: number;
   height?: number;
+  resizable?: boolean; // Default: true
+  maximizable?: boolean; // Default: true
+  minimizable?: boolean; // Default: true
   onClose?: () => void;
 }
 
 export class WindowRenderer {
   private events: EventBus;
+  private workArea: WorkAreaService;
   private root: HTMLElement;
   private zIndexCounter: number = 10;
 
-  constructor(events: EventBus) {
+  constructor(events: EventBus, workArea: WorkAreaService) {
     this.events = events;
+    this.workArea = workArea;
     this.root = document.getElementById('root')!;
   }
 
@@ -40,7 +46,76 @@ export class WindowRenderer {
 
     const titleBar = document.createElement('div');
     titleBar.className = 'title-bar';
-    titleBar.innerText = win.title;
+
+    const titleText = document.createElement('span');
+    titleText.className = 'title-text';
+    titleText.innerText = win.title;
+
+    const windowControls = document.createElement('div');
+    windowControls.className = 'window-controls';
+
+    // Default values for backward compatibility
+    const canMinimize = win.minimizable !== false;
+    const canMaximize = win.maximizable !== false;
+    const canResize = win.resizable !== false;
+
+    // Minimize button (yellow)
+    if (canMinimize) {
+      const minimizeBtn = document.createElement('button');
+      minimizeBtn.className = 'window-btn minimize-btn';
+      minimizeBtn.title = 'Minimize';
+      windowControls.appendChild(minimizeBtn);
+
+      minimizeBtn.onclick = evt => {
+        evt.stopPropagation();
+        this.events.emit('ui:window:minimize', { id: win.id }, 'ui');
+      };
+      minimizeBtn.onpointerdown = evt => {
+        evt.stopPropagation();
+      };
+    }
+
+    // Maximize/Restore button (green)
+    if (canMaximize) {
+      const maximizeBtn = document.createElement('button');
+      maximizeBtn.className = 'window-btn maximize-btn';
+      maximizeBtn.title = 'Maximize';
+      maximizeBtn.setAttribute('data-action', 'maximize');
+      windowControls.appendChild(maximizeBtn);
+
+      maximizeBtn.onclick = evt => {
+        evt.stopPropagation();
+        const action = maximizeBtn.getAttribute('data-action');
+        if (action === 'maximize') {
+          // Will be handled by maximizable behavior
+          const componentWithMaximize = wrapper as HTMLElement & {
+            maximize?: () => void;
+          };
+          if (typeof componentWithMaximize.maximize === 'function') {
+            componentWithMaximize.maximize();
+          }
+        } else {
+          const componentWithRestore = wrapper as HTMLElement & {
+            restore?: () => void;
+          };
+          if (typeof componentWithRestore.restore === 'function') {
+            componentWithRestore.restore();
+          }
+        }
+      };
+      maximizeBtn.onpointerdown = evt => {
+        evt.stopPropagation();
+      };
+    }
+
+    // Close button (red) - last
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'window-btn close-btn';
+    closeBtn.title = 'Close';
+    windowControls.appendChild(closeBtn);
+
+    titleBar.appendChild(titleText);
+    titleBar.appendChild(windowControls);
 
     const content = document.createElement('div');
     content.className = 'content';
@@ -52,38 +127,68 @@ export class WindowRenderer {
       content.textContent = win.content;
     }
 
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'close-btn';
-
-    titleBar.appendChild(closeBtn);
     wrapper.append(titleBar, content);
     this.root.appendChild(wrapper);
 
     // Apply composable behaviors to window
     const windowComponent = { el: wrapper };
-    compose(
+
+    // Build behaviors array conditionally
+    const behaviors: Array<(comp: { el: HTMLElement }) => { el: HTMLElement }> = [];
+
+    // Always add draggable
+    behaviors.push(
       draggable({
         handle: '.title-bar',
         onDragStart: () => {
-          // Bring to front on drag start
           this.focusWindow({ id: win.id });
         },
       }),
-      resizable({
-        minWidth: win.width ? Math.min(200, win.width) : 200,
-        minHeight: win.height ? Math.min(150, win.height) : 150,
-        handles: ['se'], // Bottom-right corner only for now
-      }),
-      maximizable({
-        doubleClickToMaximize: true,
-        onMaximize: () => {
-          console.log(`Window ${win.id} maximized`);
-        },
-        onRestore: () => {
-          console.log(`Window ${win.id} restored`);
-        },
-      }),
-    )(windowComponent);
+    );
+
+    // Add resizable if enabled
+    if (canResize) {
+      behaviors.push(
+        resizable({
+          minWidth: win.width ? Math.min(200, win.width) : 200,
+          minHeight: win.height ? Math.min(150, win.height) : 150,
+          handles: ['se'],
+        }),
+      );
+    }
+
+    // Add maximizable if enabled
+    if (canMaximize) {
+      behaviors.push(
+        maximizable({
+          doubleClickToMaximize: true,
+          getWorkArea: () => this.workArea.getBounds(),
+          onMaximize: () => {
+            console.log(`Window ${win.id} maximized to work area`);
+            // Update maximize button icon
+            const maxBtn = wrapper.querySelector('.maximize-btn');
+            if (maxBtn) {
+              maxBtn.innerHTML = '◪'; // Restore icon (overlapping squares)
+              maxBtn.setAttribute('data-action', 'restore');
+              maxBtn.setAttribute('title', 'Restore');
+            }
+          },
+          onRestore: () => {
+            console.log(`Window ${win.id} restored`);
+            // Update maximize button icon
+            const maxBtn = wrapper.querySelector('.maximize-btn');
+            if (maxBtn) {
+              maxBtn.innerHTML = '▢'; // Maximize icon
+              maxBtn.setAttribute('data-action', 'maximize');
+              maxBtn.setAttribute('title', 'Maximize');
+            }
+          },
+        }),
+      );
+    }
+
+    // Apply all behaviors
+    compose(...behaviors)(windowComponent);
 
     // IPC event handlers
     closeBtn.onclick = evt => {

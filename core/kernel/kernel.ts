@@ -1,6 +1,7 @@
 import { EventBus } from '@core/ipc/event-bus';
 import { ProcessManager } from '@core/process/process-manager';
 import { WindowManagerService } from '@core/ui/window-manager.service';
+import { WorkAreaService } from '@core/ui/work-area.service';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { TarGzService } from '@core/archive/targz.service';
 import { ServiceRegistry } from './service-registry';
@@ -74,7 +75,8 @@ export class Kernel {
 
   private async initWindowRenderer() {
     const events = await this.getService<EventBus>('events');
-    const renderer = new WindowRenderer(events);
+    const workArea = await this.getService<WorkAreaService>('workArea');
+    const renderer = new WindowRenderer(events, workArea);
     renderer.init();
   }
 
@@ -83,6 +85,7 @@ export class Kernel {
     this.services.registerFactory('processes', () => new ProcessManager());
     this.services.registerFactory('scheduler', () => new Scheduler());
     this.services.registerInstance('archive', new TarGzService());
+    this.services.registerInstance('workArea', new WorkAreaService());
 
     // WindowManagerService lazy singleton
     this.services.registerFactory('windowManager', async () => {
@@ -100,6 +103,7 @@ export class Kernel {
   private async connectBuiltInChannels() {
     const events = await this.getService<EventBus>('events');
     const processes = await this.getService<ProcessManager>('processes');
+    const workArea = await this.getService<WorkAreaService>('workArea');
 
     // process ask to kill myself
     events.on('kernel:process:kill', ({ pid }) => {
@@ -115,6 +119,17 @@ export class Kernel {
     events.on('kernel:process:list', _ => {
       const list = processes.list();
       events.emit('kernel:response', { list }, 'kernel');
+    });
+
+    // Register/unregister work area
+    events.on('workarea:register', ({ id, area }) => {
+      workArea.registerReservedArea(id, area);
+      console.log(`[WorkArea] Registered ${id}:`, area);
+    });
+
+    events.on('workarea:unregister', ({ id }) => {
+      workArea.unregisterReservedArea(id);
+      console.log(`[WorkArea] Unregistered ${id}`);
     });
   }
 }

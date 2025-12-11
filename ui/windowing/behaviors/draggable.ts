@@ -44,12 +44,24 @@ export function draggable(options: DraggableOptions = {}) {
     let startY = 0;
     let initialLeft = 0;
     let initialTop = 0;
+    let hasMoved = false; // Track if actual movement happened
+    let wasMaximized = false; // Track if window was maximized on pointerdown
+    let clickOffsetX = 0; // Where user clicked in the maximized window
 
     const onPointerDown = (e: PointerEvent) => {
       // Ignore if clicking on buttons or other interactive elements
       const targetEl = e.target as HTMLElement;
       if (targetEl.tagName === 'BUTTON' || targetEl.tagName === 'INPUT') {
         return;
+      }
+
+      // Check if window is maximized - we'll restore it on first move
+      wasMaximized = target.getAttribute('data-maximized') === 'true';
+
+      if (wasMaximized) {
+        // Calculate where the click happened relative to the window
+        const maxRect = target.getBoundingClientRect();
+        clickOffsetX = e.clientX - maxRect.left;
       }
 
       isDragging = true;
@@ -69,7 +81,6 @@ export function draggable(options: DraggableOptions = {}) {
       target.style.left = initialLeft + 'px';
       target.style.top = initialTop + 'px';
 
-      handleElement.style.cursor = 'grabbing';
       document.body.style.userSelect = 'none'; // Prevent text selection
 
       onDragStart?.(e);
@@ -80,6 +91,42 @@ export function draggable(options: DraggableOptions = {}) {
 
     const onPointerMove = (e: PointerEvent) => {
       if (!isDragging) return;
+
+      // Restore maximized window on first move
+      if (wasMaximized && !hasMoved) {
+        const componentWithRestore = target as HTMLElement & {
+          restore?: (skipPosition?: boolean) => void;
+        };
+        if (typeof componentWithRestore.restore === 'function') {
+          // Restore without animating position (we'll set it manually)
+          componentWithRestore.restore(true);
+
+          // Get the restored window size
+          const rect = target.getBoundingClientRect();
+
+          // Position window so cursor stays at the same relative position
+          const clickRatio = clickOffsetX / window.innerWidth;
+          const newLeft = e.clientX - rect.width * clickRatio;
+          const newTop = e.clientY - 15; // Small offset from cursor
+
+          target.style.left = newLeft + 'px';
+          target.style.top = newTop + 'px';
+
+          // Update initial position for drag calculation
+          initialLeft = newLeft;
+          initialTop = newTop;
+          startX = e.clientX;
+          startY = e.clientY;
+
+          wasMaximized = false; // Clear flag
+        }
+      }
+
+      // Set cursor on first move
+      if (!hasMoved) {
+        hasMoved = true;
+        handleElement.style.cursor = 'move';
+      }
 
       const deltaX = e.clientX - startX;
       const deltaY = e.clientY - startY;
@@ -106,7 +153,9 @@ export function draggable(options: DraggableOptions = {}) {
       if (!isDragging) return;
 
       isDragging = false;
-      handleElement.style.cursor = 'grab';
+      hasMoved = false; // Reset for next drag
+      wasMaximized = false; // Reset maximize flag
+      handleElement.style.cursor = '';
       document.body.style.userSelect = '';
 
       onDragEnd?.(e);
@@ -115,7 +164,6 @@ export function draggable(options: DraggableOptions = {}) {
       document.removeEventListener('pointerup', onPointerUp);
     };
 
-    handleElement.style.cursor = 'grab';
     handleElement.addEventListener('pointerdown', onPointerDown);
 
     // Store cleanup function on component for later removal if needed

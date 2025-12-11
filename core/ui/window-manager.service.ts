@@ -7,6 +7,9 @@ export interface WindowDefinition {
   content: HTMLElement;
   width?: number;
   height?: number;
+  resizable?: boolean;
+  maximizable?: boolean;
+  minimizable?: boolean;
 }
 
 export class WindowManagerService {
@@ -15,13 +18,17 @@ export class WindowManagerService {
   constructor(private events: EventBus) {}
 
   async init() {
-    this.events.on('ui:window:create', payload => this.createWindow(payload));
+    this.events.on('ui:window:create', payload => {
+      this.createWindow(payload);
+    });
     this.events.on('ui:window:destroy', ({ id }) => this.closeWindow(id));
     this.events.on('ui:window:focus', ({ id }) => this.focusWindow(id));
     this.events.on('ui:window:update', winDefinition => this.updateWindowContent(winDefinition));
   }
 
-  createWindow(def: any) {
+  createWindow(
+    def: Partial<WindowDefinition> & { pid: number; title?: string; content: HTMLElement },
+  ) {
     const id = def.id || `win-${crypto.randomUUID()}`;
 
     const win: WindowDefinition = {
@@ -31,6 +38,9 @@ export class WindowManagerService {
       content: def.content,
       width: def.width,
       height: def.height,
+      resizable: def.resizable,
+      maximizable: def.maximizable,
+      minimizable: def.minimizable,
     };
 
     this.windows.set(id, win);

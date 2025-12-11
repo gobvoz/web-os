@@ -6,4 +6,11 @@ export interface AppManifest {
   permissions?: string[];
   system?: boolean;
   icon?: string;
+  window?: {
+    resizable?: boolean;
+    maximizable?: boolean;
+    minimizable?: boolean;
+    width?: number;
+    height?: number;
+  };
 }

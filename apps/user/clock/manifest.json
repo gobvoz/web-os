@@ -2,5 +2,12 @@
   "id": "clock",
   "name": "Clock",
   "entry": "main.ts",
-  "system": false
+  "system": false,
+  "window": {
+    "resizable": false,
+    "maximizable": false,
+    "minimizable": true,
+    "width": 300,
+    "height": 150
+  }
 }

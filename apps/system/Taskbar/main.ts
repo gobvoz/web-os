@@ -15,5 +15,12 @@ export default function Taskbar(api: any) {
 
   document.body.appendChild(taskbar);
 
+  // Register taskbar area in WorkArea service
+  // This reserves 40px at the bottom for the taskbar
+  api.ipc.send('workarea:register', {
+    id: 'taskbar',
+    area: { bottom: 40 },
+  });
+
   api.ipc.send('taskbar:ready', {});
 }

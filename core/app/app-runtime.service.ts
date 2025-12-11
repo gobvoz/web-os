@@ -24,7 +24,7 @@ export class AppRuntimeService {
     });
 
     // creating sandbox API
-    const sandbox = await createSandbox(this.kernel, pid);
+    const sandbox = await createSandbox(this.kernel, pid, def);
 
     // creating app process
     const appProcess = new AppProcess(pid, def, entry);

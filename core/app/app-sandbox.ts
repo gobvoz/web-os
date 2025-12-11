@@ -2,8 +2,9 @@ import { Signal } from '@ui/framework/reactive';
 import { Kernel } from '../kernel/kernel';
 import { Scheduler } from '../kernel/scheduler';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import { AppDefinition } from './app-definition';
 
-export async function createSandbox(kernel: Kernel, pid: number) {
+export async function createSandbox(kernel: Kernel, pid: number, appDef?: AppDefinition) {
   const events = await kernel.getService<any>('events');
   const vfs = await kernel.getService<IndexedDBVFS>('vfs');
   const scheduler = await kernel.getService<Scheduler>('scheduler');
@@ -27,7 +28,17 @@ export async function createSandbox(kernel: Kernel, pid: number) {
         const state = new Signal(options.content || '');
         const id = `win-${crypto.randomUUID()}`;
 
-        events.emit('ui:window:create', { pid, id, ...options, content: state.value }, 'sandbox');
+        // Merge app manifest window settings with runtime options
+        const windowSettings = {
+          ...appDef?.window, // Defaults from manifest
+          ...options, // Runtime overrides
+        };
+
+        events.emit(
+          'ui:window:create',
+          { pid, id, ...windowSettings, content: state.value },
+          'sandbox',
+        );
 
         return { id, state };
       },
