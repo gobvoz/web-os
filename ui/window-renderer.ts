@@ -4,6 +4,7 @@ import { compose, draggable, resizable, maximizable } from './windowing/behavior
 
 export interface WindowDefinition {
   id: string;
+  appId?: string;
   title: string;
   content: HTMLElement | string | Node;
   width?: number;
@@ -20,6 +21,7 @@ export class WindowRenderer {
   private root: HTMLElement;
   private zIndexCounter: number = 10;
   private snapPreview: HTMLElement;
+  private activeWindowId: string | null = null;
 
   constructor(events: EventBus, workArea: WorkAreaService) {
     this.events = events;
@@ -37,12 +39,20 @@ export class WindowRenderer {
     this.events.on('ui:render:window:destroy', payload => this.destroyWindow(payload));
     this.events.on('ui:render:window:focus', payload => this.focusWindow(payload));
     this.events.on('ui:render:window:update', payload => this.updateWindowContent(payload));
+    this.events.on('ui:render:window:restore', payload => this.restoreWindow(payload));
+    this.events.on('ui:render:window:minimize', payload => this.minimizeWindow(payload));
+    this.events.on('ui:window:focus-or-minimize', payload => this.focusOrMinimizeWindow(payload));
   }
 
   renderWindow(win: WindowDefinition) {
     const wrapper = document.createElement('div');
     wrapper.id = win.id;
     wrapper.className = 'window';
+
+    // Store appId for taskbar integration
+    if (win.appId) {
+      wrapper.dataset.appId = win.appId;
+    }
 
     this.zIndexCounter++;
     wrapper.style.zIndex = this.zIndexCounter.toString();
@@ -170,6 +180,17 @@ export class WindowRenderer {
           minWidth: win.width ? Math.min(200, win.width) : 200,
           minHeight: win.height ? Math.min(150, win.height) : 150,
           boundaryConstraints: () => this.workArea.getBounds(),
+          onResizeStart: () => {
+            // Update maximize button icon when starting resize
+            if (wrapper.hasAttribute('data-maximized')) {
+              const maxBtn = wrapper.querySelector('.maximize-btn');
+              if (maxBtn) {
+                maxBtn.innerHTML = '▢'; // Maximize icon
+                maxBtn.setAttribute('data-action', 'maximize');
+                maxBtn.setAttribute('title', 'Maximize');
+              }
+            }
+          },
           // handles will default to all 8 positions: n, s, e, w, ne, nw, se, sw
         }),
       );
@@ -227,6 +248,65 @@ export class WindowRenderer {
     if (win) {
       this.zIndexCounter++;
       win.style.zIndex = this.zIndexCounter.toString();
+      this.activeWindowId = payload.id;
+    }
+  }
+
+  focusOrMinimizeWindow(payload: { id: string }) {
+    const win = document.getElementById(payload.id);
+
+    if (!win) return;
+
+    const appId = win.dataset.appId;
+
+    // If this window is already active, minimize it (hide it)
+    if (this.activeWindowId === payload.id) {
+      win.style.display = 'none';
+      this.activeWindowId = null;
+
+      if (appId) {
+        this.events.emit(
+          'taskbar:window-minimized',
+          { windowId: payload.id, appId },
+          'window-renderer',
+        );
+      }
+    } else {
+      // Otherwise, show and focus the window
+      win.style.display = 'block';
+      this.focusWindow(payload);
+
+      if (appId) {
+        this.events.emit(
+          'taskbar:window-restored',
+          { windowId: payload.id, appId },
+          'window-renderer',
+        );
+      }
+    }
+  }
+
+  restoreWindow(payload: { id: string }) {
+    const win = document.getElementById(payload.id);
+
+    if (!win) return;
+
+    // Show and focus the window
+    win.style.display = 'block';
+    this.focusWindow(payload);
+  }
+
+  minimizeWindow(payload: { id: string }) {
+    const win = document.getElementById(payload.id);
+
+    if (!win) return;
+
+    // Hide the window
+    win.style.display = 'none';
+
+    // Clear active window if this was active
+    if (this.activeWindowId === payload.id) {
+      this.activeWindowId = null;
     }
   }
 

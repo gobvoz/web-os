@@ -2,5 +2,6 @@
   "id": "counter",
   "name": "Counter",
   "entry": "main-scheduler-demo.ts",
-  "system": false
+  "system": false,
+  "icon": "icon.svg"
 }

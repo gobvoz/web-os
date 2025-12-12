@@ -28,11 +28,20 @@ export class EventBus {
       await next();
     });
 
-    // Sandbox: prevent apps from accessing kernel channels
+    // Sandbox: prevent apps from accessing kernel channels (except whitelisted)
+    const whitelistedKernelChannels = [
+      'kernel:taskbar:get-pinned-apps',
+      'kernel:app:set-pinned',
+      'kernel:process:kill',
+      'kernel:process:list',
+    ];
+
     this.use(async (payload, ctx, next) => {
       if (ctx.sender?.startsWith('app:') && ctx.channel.startsWith('kernel:')) {
-        console.warn(`App attempted to access kernel channel: ${ctx.channel}`);
-        return;
+        if (!whitelistedKernelChannels.includes(ctx.channel)) {
+          console.warn(`App attempted to access restricted kernel channel: ${ctx.channel}`);
+          return;
+        }
       }
 
       await next();

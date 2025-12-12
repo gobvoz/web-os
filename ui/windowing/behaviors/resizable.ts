@@ -67,6 +67,17 @@ export function resizable(options: ResizableOptions = {}) {
         startX = e.clientX;
         startY = e.clientY;
 
+        // If window is maximized, unmaximize it but keep current size
+        if (target.hasAttribute('data-maximized')) {
+          target.removeAttribute('data-maximized');
+          // Save current size/position as "restored" state for future maximize
+          // This way next maximize will know where to restore to
+          target.dataset.restoredLeft = target.style.left;
+          target.dataset.restoredTop = target.style.top;
+          target.dataset.restoredWidth = target.style.width;
+          target.dataset.restoredHeight = target.style.height;
+        }
+
         const rect = target.getBoundingClientRect();
         startWidth = rect.width;
         startHeight = rect.height;

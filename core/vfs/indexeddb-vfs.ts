@@ -34,6 +34,9 @@ export class IndexedDBVFS {
   }
 
   async initDefaultStructure() {
+    await this.mkdir('/home');
+    await this.mkdir('/home/root');
+    await this.mkdir('/home/root/.config');
     await this.mkdir('/system');
     await this.mkdir('/system/fonts');
     await this.mkdir('/system/drivers');

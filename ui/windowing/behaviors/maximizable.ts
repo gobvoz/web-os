@@ -38,15 +38,28 @@ export function maximizable(options: MaximizableOptions = {}) {
     let savedState: SavedState | null = null;
 
     const maximize = () => {
-      if (isMaximized) return;
+      // Check attribute instead of variable to sync with external changes (e.g., resize)
+      if (target.hasAttribute('data-maximized')) return;
 
-      // Save current state
+      // Check if there are restored values from resize (saved before unmaximize)
+      const restoredLeft = target.dataset.restoredLeft;
+      const restoredTop = target.dataset.restoredTop;
+      const restoredWidth = target.dataset.restoredWidth;
+      const restoredHeight = target.dataset.restoredHeight;
+
+      // Save current state or use restored values
       savedState = {
-        left: target.style.left || '0px',
-        top: target.style.top || '0px',
-        width: target.style.width || 'auto',
-        height: target.style.height || 'auto',
+        left: restoredLeft || target.style.left || '0px',
+        top: restoredTop || target.style.top || '0px',
+        width: restoredWidth || target.style.width || 'auto',
+        height: restoredHeight || target.style.height || 'auto',
       };
+
+      // Clear restored values
+      delete target.dataset.restoredLeft;
+      delete target.dataset.restoredTop;
+      delete target.dataset.restoredWidth;
+      delete target.dataset.restoredHeight;
 
       // Get work area bounds (if provided)
       const workArea = getWorkArea?.();
@@ -79,7 +92,8 @@ export function maximizable(options: MaximizableOptions = {}) {
     };
 
     const restore = (skipPosition = false) => {
-      if (!isMaximized || !savedState) return;
+      // Check attribute instead of variable to sync with external changes
+      if (!target.hasAttribute('data-maximized') || !savedState) return;
 
       // Restore previous state
       if (!skipPosition) {
@@ -104,9 +118,16 @@ export function maximizable(options: MaximizableOptions = {}) {
     };
 
     const toggle = () => {
-      if (isMaximized) {
+      // Check attribute instead of variable to sync with external changes
+      const currentlyMaximized = target.hasAttribute('data-maximized');
+
+      if (currentlyMaximized) {
+        // If attribute exists, sync isMaximized and restore
+        isMaximized = true;
         restore();
       } else {
+        // If attribute doesn't exist, maximize
+        isMaximized = false;
         maximize();
       }
     };

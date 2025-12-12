@@ -36,7 +36,15 @@ export async function createSandbox(kernel: Kernel, pid: number, appDef?: AppDef
 
         events.emit(
           'ui:window:create',
-          { pid, id, ...windowSettings, content: state.value },
+          {
+            pid,
+            id,
+            appId: appDef?.id,
+            appName: appDef?.name,
+            appIcon: appDef?.icon,
+            ...windowSettings,
+            content: state.value,
+          },
           'sandbox',
         );
 

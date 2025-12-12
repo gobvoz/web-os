@@ -2,5 +2,7 @@
   "id": "file-manager",
   "name": "File Manager",
   "entry": "main.ts",
-  "system": false
+  "system": false,
+  "icon": "file-manager.svg",
+  "pinnedToTaskbar": true
 }

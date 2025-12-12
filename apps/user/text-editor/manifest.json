@@ -2,5 +2,7 @@
   "id": "text-editor",
   "name": "Text Editor",
   "entry": "main.ts",
-  "system": false
+  "system": false,
+  "icon": "text-editor.svg",
+  "pinnedToTaskbar": true
 }

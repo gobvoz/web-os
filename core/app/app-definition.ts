@@ -3,6 +3,8 @@ export interface AppDefinition {
   name: string;
   entry: string;
   permissions?: string[];
+  icon?: string;
+  pinnedToTaskbar?: boolean;
   window?: {
     resizable?: boolean;
     maximizable?: boolean;

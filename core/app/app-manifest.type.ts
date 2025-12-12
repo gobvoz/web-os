@@ -6,6 +6,7 @@ export interface AppManifest {
   permissions?: string[];
   system?: boolean;
   icon?: string;
+  pinnedToTaskbar?: boolean;
   window?: {
     resizable?: boolean;
     maximizable?: boolean;

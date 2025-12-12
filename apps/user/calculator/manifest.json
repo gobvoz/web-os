@@ -2,5 +2,7 @@
   "id": "calculator",
   "name": "Calculator",
   "entry": "main.ts",
-  "system": false
+  "system": false,
+  "icon": "calculator.svg",
+  "pinnedToTaskbar": true
 }

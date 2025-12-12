@@ -7,6 +7,39 @@ export class AppLoader {
   constructor(private vfs: IndexedDBVFS) {}
 
   // ---------------------------------------------
+  // ICON LOADING
+  // ---------------------------------------------
+  /**
+   * Resolves icon path for an application
+   * - Absolute path (/icons/...) -> use as is (system icon)
+   * - Relative path (./icon.svg) -> resolve to /apps/{folder}/{id}/icon.svg
+   * - No icon -> use /icons/default.svg
+   */
+  resolveIconPath(
+    iconPath: string | undefined,
+    appId: string,
+    appFolder: AppFolder = 'user',
+  ): string {
+    if (!iconPath) {
+      return '/icons/default.svg';
+    }
+
+    // Absolute path - use as is
+    if (iconPath.startsWith('/')) {
+      return iconPath;
+    }
+
+    // Relative path - resolve to app folder
+    if (iconPath.startsWith('./')) {
+      const fileName = iconPath.slice(2); // Remove './'
+      return `/apps/${appFolder}/${appId}/${fileName}`;
+    }
+
+    // Legacy: assume it's a filename in app folder
+    return `/apps/${appFolder}/${appId}/${iconPath}`;
+  }
+
+  // ---------------------------------------------
   // MANIFEST LOADING
   // ---------------------------------------------
   async loadManifest(id: string, appFolder: AppFolder = 'user'): Promise<AppManifest> {

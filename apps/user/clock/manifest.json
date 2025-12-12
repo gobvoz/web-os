@@ -3,6 +3,8 @@
   "name": "Clock",
   "entry": "main.ts",
   "system": false,
+  "icon": "clock.svg",
+  "pinnedToTaskbar": true,
   "window": {
     "resizable": false,
     "maximizable": false,

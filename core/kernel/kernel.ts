@@ -10,6 +10,7 @@ import { AppRuntimeService } from '@core/app/app-runtime.service';
 import { AppRegistry } from '@core/app/app-registry';
 import { WindowRenderer } from '@ui/window-renderer';
 import { Scheduler } from './scheduler';
+import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -37,6 +38,9 @@ export class Kernel {
     await this.initAppRegistry();
 
     await this.initWindowRenderer();
+
+    // Initialize taskbar settings before connecting channels
+    await this.getService<TaskbarSettingsService>('taskbarSettings');
 
     this.connectBuiltInChannels();
 
@@ -87,6 +91,13 @@ export class Kernel {
     this.services.registerInstance('archive', new TarGzService());
     this.services.registerInstance('workArea', new WorkAreaService());
 
+    // TaskbarSettings lazy singleton
+    this.services.registerFactory('taskbarSettings', async () => {
+      const settings = new TaskbarSettingsService(this);
+      await settings.init();
+      return settings;
+    });
+
     // WindowManagerService lazy singleton
     this.services.registerFactory('windowManager', async () => {
       const events = await this.getService<EventBus>('events');
@@ -104,6 +115,22 @@ export class Kernel {
     const events = await this.getService<EventBus>('events');
     const processes = await this.getService<ProcessManager>('processes');
     const workArea = await this.getService<WorkAreaService>('workArea');
+    const taskbarSettings = await this.getService<TaskbarSettingsService>('taskbarSettings');
+
+    // App pin/unpin request - only kernel can modify user settings
+    events.on('kernel:app:set-pinned', async ({ appId, pinned }) => {
+      if (typeof appId !== 'string' || typeof pinned !== 'boolean') {
+        console.warn('[Kernel] Invalid app:set-pinned request:', { appId, pinned });
+        return;
+      }
+      await taskbarSettings.setPinned(appId, pinned);
+    });
+
+    // Get pinned apps for taskbar
+    events.on('kernel:taskbar:get-pinned-apps', () => {
+      const pinnedApps = taskbarSettings.getPinnedApps();
+      events.emit('kernel:taskbar:pinned-apps-response', pinnedApps, 'kernel');
+    });
 
     // process ask to kill myself
     events.on('kernel:process:kill', ({ pid }) => {
