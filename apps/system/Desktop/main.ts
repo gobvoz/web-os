@@ -52,5 +52,10 @@ export default function Desktop(api: any) {
   container.appendChild(fileManagerIcon);
   document.body.appendChild(container);
 
+  // Register cleanup callback
+  api.onDestroy(() => {
+    container.remove();
+  });
+
   api.ipc.send('desktop:ready', {});
 }

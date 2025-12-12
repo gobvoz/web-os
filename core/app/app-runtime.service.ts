@@ -17,17 +17,24 @@ export class AppRuntimeService {
     // creating PID
     const processes = await this.kernel.getService<any>('processes');
 
+    // creating app process holder
+    let appProcess: AppProcess | null = null;
+
     const pid = processes.startProcess({
       name: def.name,
+      appId: def.id,
+      status: 'running',
       start() {},
-      stop() {},
+      stop() {
+        appProcess?.destroy();
+      },
     });
 
-    // creating sandbox API
-    const sandbox = await createSandbox(this.kernel, pid, def);
+    // creating app process with real pid
+    appProcess = new AppProcess(pid, def, entry);
 
-    // creating app process
-    const appProcess = new AppProcess(pid, def, entry);
+    // creating sandbox API
+    const sandbox = await createSandbox(this.kernel, pid, appProcess, def);
 
     // starting the app process
     appProcess.start(sandbox, payload);

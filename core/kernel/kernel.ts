@@ -28,10 +28,14 @@ export class Kernel {
     this.registerCoreServices();
 
     // Initialize core services
-    await this.getService<EventBus>('events');
-    await this.getService<ProcessManager>('processes');
+    const events = await this.getService<EventBus>('events');
+    const processes = await this.getService<ProcessManager>('processes');
     await this.getService<Scheduler>('scheduler');
     await this.getService<WindowManagerService>('windowManager');
+
+    // Connect EventBus to ProcessManager
+    processes.setEventBus(events);
+    // Note: windowManager.init() is called automatically by ServiceRegistry
 
     await this.initAppLoader();
     await this.initAppRuntime();
@@ -116,6 +120,7 @@ export class Kernel {
     const processes = await this.getService<ProcessManager>('processes');
     const workArea = await this.getService<WorkAreaService>('workArea');
     const taskbarSettings = await this.getService<TaskbarSettingsService>('taskbarSettings');
+    const vfs = await this.getService<IndexedDBVFS>('vfs');
 
     // App pin/unpin request - only kernel can modify user settings
     events.on('kernel:app:set-pinned', async ({ appId, pinned }) => {
@@ -157,6 +162,157 @@ export class Kernel {
     events.on('workarea:unregister', ({ id }) => {
       workArea.unregisterReservedArea(id);
       console.log(`[WorkArea] Unregistered ${id}`);
+    });
+
+    // VFS operations for Terminal and other apps
+    events.on('vfs:stat', async ({ path, responseChannel }) => {
+      try {
+        const stat = await vfs.stat(path);
+        events.emit(responseChannel, { ...stat, error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:readdir', async ({ path, responseChannel }) => {
+      try {
+        const names = await vfs.readdir(path);
+        // Get full info for each entry
+        const entries = await Promise.all(
+          names.map(async name => {
+            const fullPath = path === '/' ? `/${name}` : `${path}/${name}`;
+            const stat = await vfs.stat(fullPath);
+            return {
+              name,
+              isDirectory: stat?.type === 'dir',
+            };
+          }),
+        );
+        events.emit(responseChannel, { entries, error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:readfile', async ({ path, responseChannel }) => {
+      try {
+        const content = await vfs.readFile(path);
+        events.emit(responseChannel, { content, error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:writefile', async ({ path, content, responseChannel }) => {
+      try {
+        await vfs.writeFile(path, content);
+        events.emit(responseChannel, { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:mkdir', async ({ path, responseChannel }) => {
+      try {
+        await vfs.mkdir(path);
+        events.emit(responseChannel, { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:remove', async ({ path, responseChannel }) => {
+      try {
+        await vfs.rm(path);
+        events.emit(responseChannel, { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:rename', async ({ oldPath, newPath, responseChannel }) => {
+      try {
+        const newName = newPath.split('/').pop() || '';
+        await vfs.rename(oldPath, newName);
+        events.emit(responseChannel, { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    events.on('vfs:copy', async ({ sourcePath, destPath, responseChannel }) => {
+      try {
+        await vfs.copy(sourcePath, destPath);
+        events.emit(responseChannel, { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          responseChannel,
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    // Process list response with proper channel name
+    events.on('kernel:process:list', () => {
+      const processList = processes.list();
+      events.emit('kernel:process:list-response', processList, 'kernel');
+    });
+
+    // Kill process response
+    events.on('kernel:process:kill', ({ pid }) => {
+      if (pid === undefined) {
+        events.emit('kernel:process:kill-response', { error: 'No PID provided' }, 'kernel');
+        return;
+      }
+
+      try {
+        processes.stopProcess(pid);
+        events.emit('kernel:process:kill-response', { error: null }, 'kernel');
+      } catch (error) {
+        events.emit(
+          'kernel:process:kill-response',
+          { error: error instanceof Error ? error.message : String(error) },
+          'kernel',
+        );
+      }
+    });
+
+    // App launch request
+    events.on('kernel:app:launch', async ({ appId, args }) => {
+      try {
+        events.emit('app:launch', { appId, payload: args });
+      } catch (error) {
+        console.error('[Kernel] Failed to launch app:', error);
+      }
     });
   }
 }

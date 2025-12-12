@@ -29,6 +29,22 @@ export class WindowManagerService {
     this.events.on('ui:window:update', winDefinition => this.updateWindowContent(winDefinition));
     this.events.on('ui:window:restore', ({ id }) => this.restoreWindow(id));
     this.events.on('ui:window:minimize', ({ id }) => this.minimizeWindow(id));
+
+    // When a process is killed, close all its windows
+    this.events.on('process:killed', ({ pid }) => this.closeWindowsByPid(pid));
+
+    // Get all windows request
+    this.events.on('ui:window:get-all', ({ responseChannel }) => {
+      const allWindows = Array.from(this.windows.values()).map(win => ({
+        windowId: win.id,
+        pid: win.pid,
+        appId: win.appId,
+        appName: win.appName,
+        appIcon: win.appIcon,
+        title: win.title,
+      }));
+      this.events.emit(responseChannel, allWindows, 'kernel');
+    });
   }
 
   createWindow(
@@ -126,6 +142,27 @@ export class WindowManagerService {
     // Notify taskbar
     if (win.appId) {
       this.events.emit('taskbar:window-minimized', { windowId: id, appId: win.appId }, 'kernel');
+    }
+  }
+
+  closeWindowsByPid(pid: number) {
+    // Find all windows with this PID and close them
+    const windowsToClose = Array.from(this.windows.values()).filter(win => win.pid === pid);
+
+    for (const win of windowsToClose) {
+      // Close window without killing process (it's already dead)
+      this.events.emit('ui:render:window:destroy', { id: win.id }, 'kernel');
+
+      // Notify taskbar about window destruction
+      if (win.appId) {
+        this.events.emit(
+          'taskbar:window-destroyed',
+          { windowId: win.id, appId: win.appId },
+          'kernel',
+        );
+      }
+
+      this.windows.delete(win.id);
     }
   }
 }

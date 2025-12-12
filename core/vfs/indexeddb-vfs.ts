@@ -241,4 +241,34 @@ export class IndexedDBVFS {
       }
     }
   }
+
+  async copy(sourcePath: string, destPath: string): Promise<void> {
+    const source = await this.get(sourcePath);
+    if (!source) throw new Error('Source not found');
+
+    const destName = destPath.split('/').pop() || '';
+    const destParent = destPath.substring(0, destPath.lastIndexOf('/')) || '/';
+
+    if (source.type === 'file') {
+      await this.put({
+        path: destPath,
+        name: destName,
+        parent: destParent,
+        type: 'file',
+        content: source.content,
+        createdAt: Date.now(),
+        modifiedAt: Date.now(),
+      });
+    } else {
+      // Directory: create dest and copy children
+      await this.mkdir(destPath);
+      const children = await this.readdir(sourcePath);
+      for (const child of children) {
+        await this.copy(
+          sourcePath === '/' ? '/' + child : sourcePath + '/' + child,
+          destPath === '/' ? '/' + child : destPath + '/' + child,
+        );
+      }
+    }
+  }
 }

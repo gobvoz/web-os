@@ -3,8 +3,14 @@ import { Kernel } from '../kernel/kernel';
 import { Scheduler } from '../kernel/scheduler';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { AppDefinition } from './app-definition';
+import { AppProcess } from './app-process';
 
-export async function createSandbox(kernel: Kernel, pid: number, appDef?: AppDefinition) {
+export async function createSandbox(
+  kernel: Kernel,
+  pid: number,
+  appProcess: AppProcess,
+  appDef?: AppDefinition,
+) {
   const events = await kernel.getService<any>('events');
   const vfs = await kernel.getService<IndexedDBVFS>('vfs');
   const scheduler = await kernel.getService<Scheduler>('scheduler');
@@ -72,6 +78,10 @@ export async function createSandbox(kernel: Kernel, pid: number, appDef?: AppDef
       mkdir: async (path: string) => vfs.mkdir(path),
       rm: async (path: string) => vfs.rm(path),
       rename: async (oldPath: string, newName: string) => vfs.rename(oldPath, newName),
+    },
+
+    onDestroy: (callback: () => void) => {
+      appProcess.setDestroyCallback(callback);
     },
 
     Signal,

@@ -52,6 +52,12 @@ const defaultApps: AppDefinitionExtended[] = [
     entry: 'main.ts',
     icon: 'file-manager.svg',
   },
+  {
+    id: 'terminal',
+    name: 'Terminal',
+    entry: 'main.ts',
+    icon: 'terminal.svg',
+  },
 ];
 export class AppRegistry {
   private apps: AppDefinitionExtended[] = defaultApps;
@@ -71,6 +77,7 @@ export class AppRegistry {
         const savedApps = JSON.parse(saved) as AppDefinitionExtended[];
 
         // Merge saved apps with defaultApps to get latest window settings
+        // This ensures new default apps are added even if they weren't in saved file
         this.apps = defaultApps.map(defaultApp => {
           const savedApp = savedApps.find(s => s.id === defaultApp.id);
           if (savedApp) {
@@ -84,7 +91,7 @@ export class AppRegistry {
             this.resolveIconPath(merged);
             return merged;
           }
-          // Resolve icon path for default app
+          // New default app that wasn't in saved file - add it
           this.resolveIconPath(defaultApp);
           return defaultApp;
         });
@@ -94,10 +101,15 @@ export class AppRegistry {
         customApps.forEach(app => this.resolveIconPath(app));
         this.apps.push(...customApps);
 
+        console.log(
+          '[AppRegistry] Loaded apps:',
+          this.apps.map(a => a.id),
+        );
+
         // Update VFS with merged data
         await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(this.apps, null, 2));
       } else {
-        console.log('No saved apps found, using default apps.');
+        console.log('[AppRegistry] No saved apps found, using default apps.');
         // Resolve icon paths for default apps
         defaultApps.forEach(app => this.resolveIconPath(app));
         await vfs.writeFile(
@@ -105,13 +117,21 @@ export class AppRegistry {
           JSON.stringify(defaultApps, null, 2),
         );
         this.apps = defaultApps;
+        console.log(
+          '[AppRegistry] Loaded apps:',
+          this.apps.map(a => a.id),
+        );
       }
     } catch {
-      console.log('Error reading app registry, initializing with default apps.');
+      console.log('[AppRegistry] Error reading app registry, initializing with default apps.');
       // Resolve icon paths for default apps
       defaultApps.forEach(app => this.resolveIconPath(app));
       await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(defaultApps, null, 2));
       this.apps = defaultApps;
+      console.log(
+        '[AppRegistry] Loaded apps:',
+        this.apps.map(a => a.id),
+      );
     }
 
     this.events.on('open-file', payload => this.openFile(payload));
@@ -143,15 +163,16 @@ export class AppRegistry {
     await this.runtime.startApp(app, { path });
   }
 
-  private async startApp({ id }: { id: string }) {
-    const app = this.apps.find(a => a.id === id);
+  private async startApp({ id, appId, payload }: { id?: string; appId?: string; payload?: any }) {
+    const actualId = id || appId;
+    const app = this.apps.find(a => a.id === actualId);
 
     if (!app) {
-      console.error('No application found with id: ', id);
+      console.error('[AppRegistry] No application found with id:', actualId);
       return;
     }
 
-    await this.runtime.startApp(app);
+    await this.runtime.startApp(app, payload);
   }
 
   private resolveIconPath(appDef: AppDefinitionExtended): void {

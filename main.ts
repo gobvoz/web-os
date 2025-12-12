@@ -7,16 +7,7 @@ async function bootstrap() {
 
   const events = await kernel.getService<EventBus>('events');
 
-  const autoRun = [
-    'Desktop',
-    'Taskbar',
-    'AppManager',
-    'calculator',
-    'counter',
-    'clock',
-    'file-manager',
-    'text-editor',
-  ];
+  const autoRun = ['Desktop', 'Taskbar', 'terminal'];
 
   for (const app of autoRun) {
     events.emit('app:start', { id: app });

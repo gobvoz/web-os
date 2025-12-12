@@ -1,8 +1,15 @@
 import { Process } from './process';
 
+import { EventBus } from '../ipc/event-bus';
+
 export class ProcessManager {
   private processes = new Map<number, Process>();
   private lastPid = 0;
+  private events?: EventBus;
+
+  setEventBus(events: EventBus) {
+    this.events = events;
+  }
 
   startProcess(proc: Omit<Process, 'pid'>): number {
     const pid = ++this.lastPid;
@@ -18,6 +25,11 @@ export class ProcessManager {
     if (!p) return;
     p.stop?.();
     this.processes.delete(pid);
+
+    // Notify system that process was killed
+    if (this.events) {
+      this.events.emit('process:killed', { pid }, 'kernel');
+    }
   }
 
   list() {

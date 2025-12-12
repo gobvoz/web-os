@@ -34,13 +34,35 @@ export class EventBus {
       'kernel:app:set-pinned',
       'kernel:process:kill',
       'kernel:process:list',
+      'kernel:app:launch',
     ];
 
     this.use(async (payload, ctx, next) => {
-      if (ctx.sender?.startsWith('app:') && ctx.channel.startsWith('kernel:')) {
-        if (!whitelistedKernelChannels.includes(ctx.channel)) {
-          console.warn(`App attempted to access restricted kernel channel: ${ctx.channel}`);
-          return;
+      if (ctx.sender?.startsWith('app:')) {
+        // Check kernel channels
+        if (ctx.channel.startsWith('kernel:')) {
+          if (!whitelistedKernelChannels.includes(ctx.channel)) {
+            console.warn(`App attempted to access restricted kernel channel: ${ctx.channel}`);
+            return;
+          }
+        }
+
+        // Check VFS channels - only specific operations allowed
+        if (ctx.channel.startsWith('vfs:')) {
+          const allowedVfsChannels = [
+            'vfs:stat',
+            'vfs:readdir',
+            'vfs:readfile',
+            'vfs:writefile',
+            'vfs:mkdir',
+            'vfs:remove',
+            'vfs:rename',
+            'vfs:copy',
+          ];
+          if (!allowedVfsChannels.includes(ctx.channel)) {
+            console.warn(`App attempted to access restricted VFS channel: ${ctx.channel}`);
+            return;
+          }
         }
       }
 

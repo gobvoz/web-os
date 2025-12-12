@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="48px" height="48px" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
 <defs>
-<style>.c{fill:none;stroke:#888888;stroke-linecap:round;stroke-linejoin:round;stroke-width:1;}</style>
+<style>.c{fill:none;stroke:#888888;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;}</style>
 </defs>
 <g>
 <path class="c" d="m24,10.84l-11.4,6.58v13.16l11.4,6.58,11.4-6.58v-13.16l-11.4-6.58Z"/>

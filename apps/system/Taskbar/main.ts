@@ -52,12 +52,16 @@ export default function Taskbar(api: any) {
 
   // Store all apps for lookup
   let allApps: any[] = [];
+  let appsLoaded = false;
 
   // Get list of all apps
   api.ipc.on('app:installed-apps-response', (apps: any[]) => {
     allApps = apps;
-    // Request pinned apps from settings
-    api.ipc.send('kernel:taskbar:get-pinned-apps', {});
+    // Request pinned apps from settings (only once)
+    if (!appsLoaded) {
+      appsLoaded = true;
+      api.ipc.send('kernel:taskbar:get-pinned-apps', {});
+    }
   });
 
   // Initialize taskbar with pinned apps
@@ -75,6 +79,38 @@ export default function Taskbar(api: any) {
         });
       }
     });
+
+    // After pinned apps loaded, request existing windows
+    const existingWindowsChannel = `taskbar:existing-windows-${Date.now()}`;
+    api.ipc.systemOn(existingWindowsChannel, (windows: any[]) => {
+      console.log('[Taskbar] Existing windows:', windows);
+      windows.forEach(win => {
+        if (win.appId) {
+          let item = items.get(win.appId);
+          if (!item) {
+            // Create new item for unpinned app
+            item = {
+              appId: win.appId,
+              appName: win.appName,
+              icon: win.appIcon || '/icons/default.svg',
+              windows: [],
+              pinned: false,
+              lastFocusedWindowIndex: 0,
+            };
+            items.set(win.appId, item);
+          }
+
+          // Add window
+          item.windows.push({
+            id: win.windowId,
+            pid: win.pid,
+            title: win.title,
+          });
+        }
+      });
+      render();
+    });
+    api.ipc.send('ui:window:get-all', { responseChannel: existingWindowsChannel });
 
     render();
   });
@@ -407,6 +443,11 @@ export default function Taskbar(api: any) {
       taskbar.appendChild(button);
     });
   }
+
+  // Register cleanup callback
+  api.onDestroy(() => {
+    taskbar.remove();
+  });
 
   api.ipc.send('taskbar:ready', {});
 }
