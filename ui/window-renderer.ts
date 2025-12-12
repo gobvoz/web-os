@@ -261,7 +261,9 @@ export class WindowRenderer {
 
     // If this window is already active, minimize it (hide it)
     if (this.activeWindowId === payload.id) {
-      win.style.display = 'none';
+      win.style.visibility = 'hidden';
+      win.style.pointerEvents = 'none';
+      win.style.zIndex = '-1';
       this.activeWindowId = null;
 
       if (appId) {
@@ -273,7 +275,9 @@ export class WindowRenderer {
       }
     } else {
       // Otherwise, show and focus the window
-      win.style.display = 'block';
+      win.style.visibility = 'visible';
+      win.style.pointerEvents = 'auto';
+      win.style.zIndex = '';
       this.focusWindow(payload);
 
       if (appId) {
@@ -292,7 +296,9 @@ export class WindowRenderer {
     if (!win) return;
 
     // Show and focus the window
-    win.style.display = 'block';
+    win.style.visibility = 'visible';
+    win.style.pointerEvents = 'auto';
+    win.style.zIndex = '';
     this.focusWindow(payload);
   }
 
@@ -301,8 +307,10 @@ export class WindowRenderer {
 
     if (!win) return;
 
-    // Hide the window
-    win.style.display = 'none';
+    // Hide the window but keep it in layout to preserve flex container state
+    win.style.visibility = 'hidden';
+    win.style.pointerEvents = 'none';
+    win.style.zIndex = '-1';
 
     // Clear active window if this was active
     if (this.activeWindowId === payload.id) {
