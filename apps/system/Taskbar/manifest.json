@@ -1,6 +1,7 @@
 {
-  "id": "Taskbar",
+  "id": "taskbar",
   "name": "Taskbar",
   "entry": "main.ts",
-  "system": true
+  "system": true,
+  "icon": "taskbar.svg"
 }

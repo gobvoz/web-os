@@ -1,8 +1,9 @@
 {
   "id": "file-manager",
   "name": "File Manager",
+  "version": "1.0.0",
+  "description": "Browse and manage files",
   "entry": "main.ts",
   "system": false,
-  "icon": "file-manager.svg",
-  "pinnedToTaskbar": true
+  "icon": "file-manager.svg"
 }

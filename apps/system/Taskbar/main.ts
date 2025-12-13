@@ -100,12 +100,16 @@ export default function Taskbar(api: any) {
             items.set(win.appId, item);
           }
 
-          // Add window
-          item.windows.push({
-            id: win.windowId,
-            pid: win.pid,
-            title: win.title,
-          });
+          // Check if window already exists (avoid duplicates)
+          const windowExists = item.windows.some(w => w.id === win.windowId);
+          if (!windowExists) {
+            // Add window
+            item.windows.push({
+              id: win.windowId,
+              pid: win.pid,
+              title: win.title,
+            });
+          }
         }
       });
       render();
@@ -135,8 +139,12 @@ export default function Taskbar(api: any) {
       items.set(appId, item);
     }
 
-    // Add window to item
-    item.windows.push({ id: windowId, pid, title, minimized: false });
+    // Check if window already exists (avoid duplicates)
+    const windowExists = item.windows.some(w => w.id === windowId);
+    if (!windowExists) {
+      // Add window to item
+      item.windows.push({ id: windowId, pid, title, minimized: false });
+    }
     render();
   });
 

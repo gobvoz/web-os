@@ -1,6 +1,7 @@
 {
-  "id": "Desktop",
+  "id": "desktop",
   "name": "Desktop",
   "entry": "main.ts",
-  "system": true
+  "system": true,
+  "icon": "desktop.svg"
 }

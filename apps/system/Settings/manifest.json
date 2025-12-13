@@ -1,6 +1,9 @@
 {
-  "id": "Settings",
+  "id": "settings",
   "name": "Settings",
+  "version": "1.0.0",
+  "description": "System settings and configuration",
   "entry": "main.ts",
-  "system": true
+  "system": false,
+  "icon": "settings.svg"
 }

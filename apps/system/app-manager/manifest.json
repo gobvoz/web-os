@@ -1,0 +1,16 @@
+{
+  "id": "app-manager",
+  "name": "AppManager",
+  "version": "1.0.0",
+  "description": "Browse and launch applications",
+  "icon": "app-manager.svg",
+  "entry": "main.ts",
+  "system": false,
+  "window": {
+    "width": 600,
+    "height": 500,
+    "resizable": true,
+    "minimizable": true,
+    "maximizable": true
+  }
+}

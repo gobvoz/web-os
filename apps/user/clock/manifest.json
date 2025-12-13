@@ -1,10 +1,11 @@
 {
   "id": "clock",
   "name": "Clock",
+  "version": "1.0.0",
+  "description": "Simple clock displaying current time",
   "entry": "main.ts",
   "system": false,
   "icon": "clock.svg",
-  "pinnedToTaskbar": true,
   "window": {
     "resizable": false,
     "maximizable": false,

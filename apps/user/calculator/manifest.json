@@ -1,8 +1,9 @@
 {
   "id": "calculator",
   "name": "Calculator",
+  "version": "1.0.0",
+  "description": "Simple calculator",
   "entry": "main.ts",
   "system": false,
-  "icon": "calculator.svg",
-  "pinnedToTaskbar": true
+  "icon": "calculator.svg"
 }

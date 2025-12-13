@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "description": "Command-line interface for system operations",
   "author": "System",
-  "type": "user",
   "icon": "terminal.svg",
   "entry": "main.ts",
+  "system": false,
   "permissions": [
     "vfs:read",
     "vfs:write",
