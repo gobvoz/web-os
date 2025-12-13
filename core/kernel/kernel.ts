@@ -11,6 +11,7 @@ import { AppRegistry } from '@core/app/app-registry';
 import { WindowRenderer } from '@ui/window-renderer';
 import { Scheduler } from './scheduler';
 import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
+import { DesktopSettingsService } from '@core/services/desktop-settings.service';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -102,6 +103,13 @@ export class Kernel {
       return settings;
     });
 
+    // DesktopSettings lazy singleton
+    this.services.registerFactory('desktopSettings', async () => {
+      const settings = new DesktopSettingsService(this);
+      await settings.init();
+      return settings;
+    });
+
     // WindowManagerService lazy singleton
     this.services.registerFactory('windowManager', async () => {
       const events = await this.getService<EventBus>('events');
@@ -120,6 +128,7 @@ export class Kernel {
     const processes = await this.getService<ProcessManager>('processes');
     const workArea = await this.getService<WorkAreaService>('workArea');
     const taskbarSettings = await this.getService<TaskbarSettingsService>('taskbarSettings');
+    const desktopSettings = await this.getService<DesktopSettingsService>('desktopSettings');
     const vfs = await this.getService<IndexedDBVFS>('vfs');
 
     // App pin/unpin request - only kernel can modify user settings
@@ -135,6 +144,25 @@ export class Kernel {
     events.on('kernel:taskbar:get-pinned-apps', () => {
       const pinnedApps = taskbarSettings.getPinnedApps();
       events.emit('kernel:taskbar:pinned-apps-response', pinnedApps, 'kernel');
+    });
+
+    // Desktop: get apps
+    events.on('desktop:get-apps', () => {
+      const apps = desktopSettings.getApps();
+      events.emit('desktop:apps-response', { apps }, 'kernel');
+    });
+
+    // Desktop: save apps
+    events.on('desktop:save-apps', async ({ apps }) => {
+      if (Array.isArray(apps)) {
+        await desktopSettings.saveApps(apps);
+      }
+    });
+
+    // Desktop: get apps list (only IDs)
+    events.on('desktop:get-apps-list', () => {
+      const apps = desktopSettings.getApps();
+      events.emit('desktop:apps-list', { apps: apps.map(icon => icon.appId) }, 'kernel');
     });
 
     // process ask to kill myself

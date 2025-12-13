@@ -230,7 +230,9 @@ export default function Taskbar(api: any) {
 
       // Fallback to default icon on error
       iconImg.onerror = () => {
-        iconImg.src = '/icons/default.svg';
+        if (iconImg.src !== '/icons/default.svg') {
+          iconImg.src = '/icons/default.svg';
+        }
       };
 
       iconContainer.appendChild(iconImg);

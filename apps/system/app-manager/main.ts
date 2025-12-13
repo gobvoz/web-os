@@ -6,7 +6,20 @@ interface AppInfo {
   system?: boolean;
 }
 
-export default function AppManager(api: any) {
+export default function AppManager(api: {
+  ipc: {
+    send: (channel: string, data?: unknown) => void;
+    on: (channel: string, callback: (data: unknown) => void) => void;
+  };
+  ui: {
+    openWindow: (config: {
+      title: string;
+      width: number;
+      height: number;
+      content: HTMLElement;
+    }) => void;
+  };
+}) {
   // ------------------------------
   // UI Setup
   // ------------------------------
@@ -63,7 +76,7 @@ export default function AppManager(api: any) {
   // ------------------------------
   let allApps: AppInfo[] = [];
   let pinnedApps: string[] = [];
-  const desktopApps: string[] = []; // TODO: load from desktop settings
+  let desktopApps: string[] = [];
 
   // ------------------------------
   // Create app card
@@ -102,7 +115,9 @@ export default function AppManager(api: any) {
 
     // Fallback to default icon on error
     iconImg.onerror = () => {
-      iconImg.src = '/icons/default.svg';
+      if (iconImg.src !== '/icons/default.svg') {
+        iconImg.src = '/icons/default.svg';
+      }
     };
 
     iconContainer.appendChild(iconImg);
@@ -316,28 +331,54 @@ export default function AppManager(api: any) {
   let dataLoaded = false;
 
   // Get installed apps
-  api.ipc.on('app:installed-apps-response', (apps: AppInfo[]) => {
+  api.ipc.on('app:installed-apps-response', (data: unknown) => {
+    const apps = data as AppInfo[];
     allApps = apps;
     if (dataLoaded) render();
   });
 
   // Get pinned apps
-  api.ipc.on('kernel:taskbar:pinned-apps-response', (pinned: string[]) => {
+  api.ipc.on('kernel:taskbar:pinned-apps-response', (data: unknown) => {
+    const pinned = data as string[];
     pinnedApps = pinned;
     dataLoaded = true;
     render();
   });
 
   // Update on pin/unpin
-  api.ipc.on('kernel:taskbar:app-pinned', ({ appId }: { appId: string }) => {
+  api.ipc.on('kernel:taskbar:app-pinned', (data: unknown) => {
+    const { appId } = data as { appId: string };
     if (!pinnedApps.includes(appId)) {
       pinnedApps.push(appId);
       render();
     }
   });
 
-  api.ipc.on('kernel:taskbar:app-unpinned', ({ appId }: { appId: string }) => {
+  api.ipc.on('kernel:taskbar:app-unpinned', (data: unknown) => {
+    const { appId } = data as { appId: string };
     pinnedApps = pinnedApps.filter(id => id !== appId);
+    render();
+  });
+
+  // Desktop apps list
+  api.ipc.on('desktop:apps-list', (data: unknown) => {
+    const { apps } = data as { apps: string[] };
+    desktopApps = apps;
+    render();
+  });
+
+  // Update on desktop add/remove
+  api.ipc.on('desktop:app-added', (data: unknown) => {
+    const { appId } = data as { appId: string };
+    if (!desktopApps.includes(appId)) {
+      desktopApps.push(appId);
+      render();
+    }
+  });
+
+  api.ipc.on('desktop:app-removed', (data: unknown) => {
+    const { appId } = data as { appId: string };
+    desktopApps = desktopApps.filter(id => id !== appId);
     render();
   });
 
@@ -347,6 +388,7 @@ export default function AppManager(api: any) {
   // Request data
   api.ipc.send('app:get-installed-apps', {});
   api.ipc.send('kernel:taskbar:get-pinned-apps', {});
+  api.ipc.send('desktop:get-apps-list', {});
 
   // ------------------------------
   // Open window
