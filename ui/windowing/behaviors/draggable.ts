@@ -4,7 +4,7 @@
  */
 
 export interface DraggableOptions {
-  handle?: string; // CSS selector for drag handle (default: '.title-bar')
+  handle?: string; // CSS selector for drag handle (default: '.ui-window__title-bar')
   constrainToParent?: boolean;
   onDragStart?: (e: PointerEvent) => void;
   onDrag?: (e: PointerEvent, position: { x: number; y: number }) => void;
@@ -26,11 +26,11 @@ export interface DraggableComponent {
  * Applies draggable behavior to a component
  * @example
  * const window = new Window(props);
- * draggable({ handle: '.title-bar' })(window);
+ * draggable({ handle: '.ui-window__title-bar' })(window);
  */
 export function draggable(options: DraggableOptions = {}) {
   const {
-    handle = '.title-bar',
+    handle = '.ui-window__title-bar',
     constrainToParent = false,
     onDragStart,
     onDrag,

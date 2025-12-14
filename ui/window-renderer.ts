@@ -30,7 +30,7 @@ export class WindowRenderer {
 
     // Create snap preview overlay
     this.snapPreview = document.createElement('div');
-    this.snapPreview.className = 'snap-preview';
+    this.snapPreview.className = 'ui-window__snap-preview';
     this.root.appendChild(this.snapPreview);
   }
 
@@ -47,7 +47,7 @@ export class WindowRenderer {
   renderWindow(win: WindowDefinition) {
     const wrapper = document.createElement('div');
     wrapper.id = win.id;
-    wrapper.className = 'window';
+    wrapper.className = 'ui-window';
 
     // Store appId for taskbar integration
     if (win.appId) {
@@ -61,14 +61,14 @@ export class WindowRenderer {
     if (win.height) wrapper.style.height = win.height + 'px';
 
     const titleBar = document.createElement('div');
-    titleBar.className = 'title-bar';
+    titleBar.className = 'ui-window__title-bar';
 
     const titleText = document.createElement('span');
-    titleText.className = 'title-text';
+    titleText.className = 'ui-window__title-text';
     titleText.innerText = win.title;
 
     const windowControls = document.createElement('div');
-    windowControls.className = 'window-controls';
+    windowControls.className = 'ui-window__controls';
 
     // Default values for backward compatibility
     const canMinimize = win.minimizable !== false;
@@ -78,7 +78,7 @@ export class WindowRenderer {
     // Minimize button (yellow)
     if (canMinimize) {
       const minimizeBtn = document.createElement('button');
-      minimizeBtn.className = 'window-btn minimize-btn';
+      minimizeBtn.className = 'ui-window__btn ui-window__btn--minimize';
       minimizeBtn.title = 'Minimize';
       windowControls.appendChild(minimizeBtn);
 
@@ -94,7 +94,7 @@ export class WindowRenderer {
     // Maximize/Restore button (green)
     if (canMaximize) {
       const maximizeBtn = document.createElement('button');
-      maximizeBtn.className = 'window-btn maximize-btn';
+      maximizeBtn.className = 'ui-window__btn ui-window__btn--maximize';
       maximizeBtn.title = 'Maximize';
       maximizeBtn.setAttribute('data-action', 'maximize');
       windowControls.appendChild(maximizeBtn);
@@ -126,7 +126,7 @@ export class WindowRenderer {
 
     // Close button (red) - last
     const closeBtn = document.createElement('button');
-    closeBtn.className = 'window-btn close-btn';
+    closeBtn.className = 'ui-window__btn ui-window__btn--close';
     closeBtn.title = 'Close';
     windowControls.appendChild(closeBtn);
 
@@ -134,7 +134,7 @@ export class WindowRenderer {
     titleBar.appendChild(windowControls);
 
     const content = document.createElement('div');
-    content.className = 'content';
+    content.className = 'ui-window__content';
 
     // Only append if win.content is a valid Node
     if (win.content && win.content instanceof Node) {
@@ -155,7 +155,7 @@ export class WindowRenderer {
     // Always add draggable
     behaviors.push(
       draggable({
-        handle: '.title-bar',
+        handle: '.ui-window__title-bar',
         onDragStart: () => {
           this.focusWindow({ id: win.id });
         },
@@ -183,7 +183,7 @@ export class WindowRenderer {
           onResizeStart: () => {
             // Update maximize button icon when starting resize
             if (wrapper.hasAttribute('data-maximized')) {
-              const maxBtn = wrapper.querySelector('.maximize-btn');
+              const maxBtn = wrapper.querySelector('.ui-window__btn--maximize');
               if (maxBtn) {
                 maxBtn.innerHTML = '▢'; // Maximize icon
                 maxBtn.setAttribute('data-action', 'maximize');
@@ -205,7 +205,7 @@ export class WindowRenderer {
           onMaximize: () => {
             console.log(`Window ${win.id} maximized to work area`);
             // Update maximize button icon
-            const maxBtn = wrapper.querySelector('.maximize-btn');
+            const maxBtn = wrapper.querySelector('.ui-window__btn--maximize');
             if (maxBtn) {
               maxBtn.innerHTML = '◪'; // Restore icon (overlapping squares)
               maxBtn.setAttribute('data-action', 'restore');
@@ -215,7 +215,7 @@ export class WindowRenderer {
           onRestore: () => {
             console.log(`Window ${win.id} restored`);
             // Update maximize button icon
-            const maxBtn = wrapper.querySelector('.maximize-btn');
+            const maxBtn = wrapper.querySelector('.ui-window__btn--maximize');
             if (maxBtn) {
               maxBtn.innerHTML = '▢'; // Maximize icon
               maxBtn.setAttribute('data-action', 'maximize');
@@ -329,7 +329,7 @@ export class WindowRenderer {
 
     if (!win) return;
 
-    const contentEl = win.querySelector('.content');
+    const contentEl = win.querySelector('.ui-window__content');
 
     if (contentEl) {
       contentEl.innerHTML = '';
@@ -382,12 +382,12 @@ export class WindowRenderer {
 
     // Trigger animation by adding class after a tiny delay (for initial render)
     requestAnimationFrame(() => {
-      this.snapPreview.classList.add('visible');
+      this.snapPreview.classList.add('ui-window__snap-preview--visible');
     });
   }
 
   hideSnapPreview() {
-    this.snapPreview.classList.remove('visible');
+    this.snapPreview.classList.remove('ui-window__snap-preview--visible');
   }
 
   getSnapZone(clientX: number, clientY: number): 'top' | 'left' | 'right' | null {

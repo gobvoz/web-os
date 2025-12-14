@@ -134,7 +134,7 @@ export function maximizable(options: MaximizableOptions = {}) {
 
     // Add double-click to maximize on title bar
     if (doubleClickToMaximize) {
-      const titleBar = target.querySelector('.title-bar') as HTMLElement;
+      const titleBar = target.querySelector('.ui-window__title-bar') as HTMLElement;
       if (titleBar) {
         titleBar.addEventListener('dblclick', toggle);
       }

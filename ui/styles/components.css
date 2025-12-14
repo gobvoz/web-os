@@ -18,6 +18,27 @@
   --color-success: #89d185;
   --color-info: #75beff;
 
+  /* Window specific colors (preserve original look) */
+  --window-bg: #1a1a1a;
+  --window-border: #444;
+  --window-titlebar-bg: #333;
+  --window-titlebar-text: white;
+  --window-content-padding: 4px;
+
+  /* Window button colors */
+  --window-btn-close: #ff5c5c;
+  --window-btn-close-hover: #ff3838;
+  --window-btn-minimize: #ffbd2e;
+  --window-btn-minimize-hover: #ffa600;
+  --window-btn-maximize: #28c940;
+  --window-btn-maximize-hover: #20a030;
+
+  /* Window dimensions */
+  --window-titlebar-height: 28px;
+  --window-btn-size: 12px;
+  --window-min-width: 200px;
+  --window-min-height: 100px;
+
   /* Spacing */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
@@ -46,6 +67,161 @@
   /* Transitions */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
+}
+
+/* ============================================
+   Window Component
+   ============================================ */
+
+.ui-window {
+  position: absolute;
+  top: 50px;
+  left: 50px;
+  width: 400px;
+  height: 300px;
+  background: var(--window-bg);
+  border: 1px solid var(--window-border);
+  border-radius: var(--radius-md);
+  color: var(--window-titlebar-text);
+  box-sizing: border-box;
+  overflow: hidden;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: var(--window-min-width);
+  min-height: var(--window-min-height);
+}
+
+.ui-window__title-bar {
+  background: var(--window-titlebar-bg);
+  cursor: default;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+  flex: 0 0 auto;
+  height: var(--window-titlebar-height);
+  box-sizing: border-box;
+  position: relative;
+}
+
+.ui-window__title-text {
+  flex: 1;
+  font-size: var(--font-size-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.ui-window__controls {
+  position: absolute;
+  right: var(--spacing-sm);
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.ui-window__btn {
+  border: none;
+  border-radius: 50%;
+  width: var(--window-btn-size);
+  height: var(--window-btn-size);
+  transition: all var(--transition-fast);
+  opacity: 0.8;
+  padding: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.ui-window__btn:hover {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.ui-window__btn:active {
+  transform: scale(0.95);
+}
+
+.ui-window__btn--close {
+  background: var(--window-btn-close);
+}
+
+.ui-window__btn--close:hover {
+  background: var(--window-btn-close-hover);
+  box-shadow: 0 0 6px rgba(255, 92, 92, 0.5);
+}
+
+.ui-window__btn--minimize {
+  background: var(--window-btn-minimize);
+}
+
+.ui-window__btn--minimize:hover {
+  background: var(--window-btn-minimize-hover);
+  box-shadow: 0 0 6px rgba(255, 189, 46, 0.5);
+}
+
+.ui-window__btn--maximize {
+  background: var(--window-btn-maximize);
+}
+
+.ui-window__btn--maximize:hover {
+  background: var(--window-btn-maximize-hover);
+  box-shadow: 0 0 6px rgba(40, 201, 64, 0.5);
+}
+
+.ui-window__content {
+  flex: 1 1 auto;
+  padding: var(--window-content-padding);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Resize handles */
+.ui-window__resize-handle {
+  opacity: 0.3;
+  transition: opacity 0.2s ease;
+}
+
+.ui-window__resize-handle:hover {
+  opacity: 1;
+}
+
+.ui-window__resize-handle div {
+  transition: all 0.2s ease;
+}
+
+.ui-window__resize-handle:hover div {
+  background: rgba(100, 149, 237, 0.6) !important;
+  border-color: rgba(100, 149, 237, 0.8) !important;
+  box-shadow: 0 0 4px rgba(100, 149, 237, 0.6);
+}
+
+/* Snap preview overlay */
+.ui-window__snap-preview {
+  position: fixed;
+  border: 1px solid var(--window-border);
+  background: var(--window-bg);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  z-index: 9999;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    left 0.15s ease,
+    top 0.15s ease,
+    width 0.15s ease,
+    height 0.15s ease;
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.ui-window__snap-preview--visible {
+  opacity: 0.6;
+  transform: scale(1);
 }
 
 /* =========================== */

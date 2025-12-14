@@ -180,7 +180,7 @@ export function resizable(options: ResizableOptions = {}) {
  */
 function createResizeHandle(position: string): HTMLElement {
   const handle = document.createElement('div');
-  handle.className = `resize-handle resize-handle-${position}`;
+  handle.className = `ui-window__resize-handle ui-window__resize-handle--${position}`;
   handle.style.position = 'absolute';
   handle.style.zIndex = '1000';
 
