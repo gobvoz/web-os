@@ -1,0 +1,37 @@
+/* Calculator Styles - minimal overrides for UI Framework */
+
+.calculator {
+  width: 360px;
+  padding: var(--spacing-md);
+}
+
+.calculator__display {
+  font-size: 48px;
+  font-weight: 600;
+  text-align: right;
+  min-height: 80px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  word-break: break-all;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.calculator__display--small {
+  font-size: 36px;
+}
+
+.calculator__display--tiny {
+  font-size: 28px;
+}
+
+.calculator__display--x-tiny {
+  font-size: 20px;
+}
+
+.calculator__button {
+  min-height: 58px;
+  font-size: 18px;
+}

@@ -366,11 +366,9 @@
 
 .ui-button:not(:disabled):hover {
   opacity: 0.9;
-  transform: translateY(-1px);
 }
 
 .ui-button:not(:disabled):active {
-  transform: translateY(0);
 }
 
 /* Button Variants */
