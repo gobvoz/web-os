@@ -337,7 +337,13 @@ Navigation:
         if (result.error) {
           addOutput(`cat: ${result.error}`, 'error');
         } else {
-          addOutput(result.content);
+          let content = result.content;
+          // Decode Uint8Array to string if needed
+          if (content instanceof Uint8Array) {
+            const decoder = new TextDecoder('utf-8');
+            content = decoder.decode(content);
+          }
+          addOutput(content);
         }
         resolve();
       });

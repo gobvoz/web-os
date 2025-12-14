@@ -86,9 +86,11 @@ export default async function (api: any) {
 
     name = name.trim();
 
-    const valid = name.match(/^[a-zA-Z0-9_.-]+$/);
+    const valid = name.match(/^[a-zA-Z0-9_.\-() [\]{}]+$/);
     if (!valid) {
-      alert('Invalid file name. Only letters, numbers, ".", "_" and "-" are allowed.');
+      alert(
+        'Invalid file name. Only letters, numbers, spaces, ".", "_", "-" and brackets are allowed.',
+      );
       return null;
     }
 
@@ -334,6 +336,43 @@ export default async function (api: any) {
     renderTree();
   };
   actionBar.appendChild(btnNewFile);
+
+  // Upload File button
+  const btnUpload = document.createElement('button');
+  btnUpload.textContent = 'Upload File';
+
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.multiple = true;
+  fileInput.style.display = 'none';
+
+  btnUpload.onclick = () => fileInput.click();
+
+  fileInput.onchange = async (e: Event) => {
+    const files = (e.target as HTMLInputElement).files;
+    if (!files || files.length === 0) return;
+
+    for (const file of files) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const uint8Array = new Uint8Array(arrayBuffer);
+        const fullPath = currentPath === '/' ? '/' + file.name : currentPath + '/' + file.name;
+
+        await api.vfs.writeFile(fullPath, uint8Array);
+      } catch (err) {
+        console.error('Failed to upload file:', file.name, err);
+        alert(`Failed to upload ${file.name}: ${err}`);
+      }
+    }
+
+    // Clear input to allow re-uploading the same file
+    fileInput.value = '';
+
+    // Refresh view
+    await navigate(currentPath);
+  };
+
+  actionBar.appendChild(btnUpload);
 
   const btnSort = document.createElement('button');
   btnSort.textContent = 'Sort A-Z';

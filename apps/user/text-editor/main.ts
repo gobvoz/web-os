@@ -5,7 +5,14 @@ export default async function (api: any, payload?: { path?: string }) {
   // If a file path is provided, try to read its content
   if (filePath) {
     try {
-      fileText = await api.vfs.readFile(filePath);
+      const content = await api.vfs.readFile(filePath);
+      if (content instanceof Uint8Array) {
+        // Convert Uint8Array to string
+        const decoder = new TextDecoder('utf-8');
+        fileText = decoder.decode(content);
+      } else if (typeof content === 'string') {
+        fileText = content;
+      }
     } catch (e) {
       console.error('Failed to read file:', e);
     }
