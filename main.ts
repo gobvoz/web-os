@@ -1,5 +1,6 @@
 import { EventBus } from '@core/ipc/event-bus';
 import { Kernel } from '@core/kernel/kernel';
+import '@ui/styles/components.css';
 
 async function bootstrap() {
   const kernel = new Kernel();

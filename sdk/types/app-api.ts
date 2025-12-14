@@ -1,4 +1,5 @@
 import { Signal } from '@ui/framework/reactive';
+import { UIApi } from './ui-api';
 
 export interface AppAPI {
   ipc: {
@@ -7,7 +8,8 @@ export interface AppAPI {
     systemOn?: (channel: string, callback: (data: any) => void) => void;
   };
 
-  ui: {
+  ui: UIApi & {
+    // Window management (existing)
     openWindow: (options: {
       title?: string;
       content?: any;

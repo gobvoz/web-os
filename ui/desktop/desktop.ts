@@ -1,5 +1,5 @@
 import { WindowManager, WindowComponent } from '@ui/windowing/window-manager';
-import { Button } from '@ui/toolkit/button';
+import { Button } from '@ui/toolkit/ButtonComponent';
 import { Panel } from '@ui/toolkit/panel';
 import { HtmlWrapper } from '@ui/framework/html-wrapper';
 
@@ -47,7 +47,7 @@ export class Desktop {
     if (content) win.mountContent(new HtmlWrapper(content));
 
     // Taskbar button
-    const btn = new Button({
+    const btn = Button({
       label: title,
       onClick: () => {
         // Bring window to front
@@ -56,7 +56,7 @@ export class Desktop {
           el.parentElement.appendChild(el);
         }
       },
-    }).render();
+    });
 
     this.taskbarEl.appendChild(btn);
     this.windows.push(win);

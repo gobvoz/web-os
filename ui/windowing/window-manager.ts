@@ -1,7 +1,7 @@
 // TODO: deprecated, remove in future
 import { Component } from '@ui/framework/component';
 import { setEvent } from '@ui/framework/dom';
-import { Button } from '@ui/toolkit/button';
+import { Button } from '@ui/toolkit/ButtonComponent';
 
 interface WindowProps {
   title: string;
@@ -41,10 +41,10 @@ export class WindowComponent extends Component<WindowProps> {
     header.style.justifyContent = 'space-between';
     header.style.alignItems = 'center';
 
-    const closeBtn = new Button({
+    const closeBtn = Button({
       label: 'X',
       onClick: this.props.onClose,
-    }).render();
+    });
 
     header.appendChild(closeBtn);
     win.appendChild(header);

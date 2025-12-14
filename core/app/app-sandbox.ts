@@ -4,6 +4,7 @@ import { Scheduler } from '../kernel/scheduler';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { AppDefinition } from './app-definition';
 import { AppProcess } from './app-process';
+import { createUIApi } from '@ui/framework/create-ui-api';
 
 export async function createSandbox(
   kernel: Kernel,
@@ -30,6 +31,8 @@ export async function createSandbox(
     },
 
     ui: {
+      ...createUIApi(),
+
       openWindow: (options: any) => {
         const state = new Signal(options.content || '');
         const id = `win-${crypto.randomUUID()}`;
