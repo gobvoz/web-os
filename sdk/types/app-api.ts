@@ -44,5 +44,21 @@ export interface AppAPI {
     rename: (oldPath: string, newName: string) => Promise<void>;
   };
 
+  shell: {
+    execute: (
+      commandLine: string,
+      options?: {
+        cwd?: string;
+        stdin?: string;
+      },
+    ) => Promise<{
+      stdout: string;
+      stderr: string;
+      exitCode: number;
+    }>;
+    getCwd: () => string;
+    setCwd: (path: string) => void;
+  };
+
   Signal: typeof Signal;
 }

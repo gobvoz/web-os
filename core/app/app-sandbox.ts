@@ -2,6 +2,7 @@ import { Signal } from '@ui/framework/reactive';
 import { Kernel } from '../kernel/kernel';
 import { Scheduler } from '../kernel/scheduler';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import { ShellService } from '@core/shell/shell.service';
 import { AppDefinition } from './app-definition';
 import { AppProcess } from './app-process';
 import { createUIApi } from '@ui/framework/create-ui-api';
@@ -15,6 +16,7 @@ export async function createSandbox(
   const events = await kernel.getService<any>('events');
   const vfs = await kernel.getService<IndexedDBVFS>('vfs');
   const scheduler = await kernel.getService<Scheduler>('scheduler');
+  const shell = await kernel.getService<ShellService>('shell');
 
   return {
     ipc: {
@@ -81,6 +83,14 @@ export async function createSandbox(
       mkdir: async (path: string) => vfs.mkdir(path),
       rm: async (path: string) => vfs.rm(path),
       rename: async (oldPath: string, newName: string) => vfs.rename(oldPath, newName),
+    },
+
+    shell: {
+      execute: async (commandLine: string, options?: { cwd?: string; stdin?: string }) => {
+        return await shell.execute(commandLine, options);
+      },
+      getCwd: () => shell.getCwd(),
+      setCwd: (path: string) => shell.setCwd(path),
     },
 
     onDestroy: (callback: () => void) => {

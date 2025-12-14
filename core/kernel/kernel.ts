@@ -12,6 +12,8 @@ import { WindowRenderer } from '@ui/window-renderer';
 import { Scheduler } from './scheduler';
 import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
 import { DesktopSettingsService } from '@core/services/desktop-settings.service';
+import { ShellService } from '@core/shell/shell.service';
+import { registerBuiltInCommands } from '@core/shell/commands';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -25,6 +27,9 @@ export class Kernel {
 
     // Initialize VFS BEFORE anything else
     await this.initVFS();
+
+    // Initialize Shell Service after VFS
+    await this.initShell();
 
     this.registerCoreServices();
 
@@ -59,6 +64,16 @@ export class Kernel {
     await vfs.initDefaultStructure();
 
     this.services.registerInstance('vfs', vfs);
+  }
+
+  private async initShell() {
+    const vfs = await this.getService<IndexedDBVFS>('vfs');
+    const shell = new ShellService(vfs);
+
+    // Register built-in commands
+    registerBuiltInCommands(shell, vfs);
+
+    this.services.registerInstance('shell', shell);
   }
 
   private async initAppLoader() {

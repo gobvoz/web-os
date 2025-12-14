@@ -152,74 +152,56 @@ export default function (api: any) {
 
   // Handle command
   async function handleCommand(command: string, args: string[]) {
+    // Special built-in commands
     switch (command) {
       case 'help':
         showHelp();
-        break;
+        return;
 
       case 'clear':
         outputEl.innerHTML = '';
-        break;
-
-      case 'pwd':
-        addOutput(state.currentDir);
-        break;
-
-      case 'cd':
-        await handleCd(args);
-        break;
-
-      case 'ls':
-        await handleLs(args);
-        break;
-
-      case 'cat':
-        await handleCat(args);
-        break;
-
-      case 'mkdir':
-        await handleMkdir(args);
-        break;
-
-      case 'touch':
-        await handleTouch(args);
-        break;
-
-      case 'rm':
-        await handleRm(args);
-        break;
-
-      case 'mv':
-        await handleMv(args);
-        break;
-
-      case 'cp':
-        await handleCp(args);
-        break;
+        return;
 
       case 'echo':
         addOutput(args.join(' '));
-        break;
+        return;
 
       case 'history':
         state.history.forEach((cmd, i) => addOutput(`${i + 1}  ${cmd}`));
-        break;
+        return;
 
       case 'ps':
         await handlePs();
-        break;
+        return;
 
       case 'kill':
         await handleKill(args);
-        break;
+        return;
 
       case 'apps':
         await handleApps();
-        break;
+        return;
 
-      default:
-        // Try to launch as application
-        await handleAppLaunch(command, args);
+      case 'cd':
+        await handleCd(args);
+        return;
+    }
+
+    // Try shell command first
+    const commandLine = [command, ...args].join(' ');
+    const result = await api.shell.execute(commandLine, { cwd: state.currentDir });
+
+    if (result.exitCode === 127) {
+      // Command not found in shell, try to launch as application
+      await handleAppLaunch(command, args);
+    } else {
+      // Show shell command output
+      if (result.stdout) {
+        addOutput(result.stdout);
+      }
+      if (result.stderr) {
+        addOutput(result.stderr, 'error');
+      }
     }
   }
 
@@ -261,217 +243,32 @@ Navigation:
   async function handleCd(args: string[]) {
     if (args.length === 0) {
       state.currentDir = '/home/root';
+      api.shell.setCwd(state.currentDir);
       updatePrompt();
       return;
     }
 
     const targetPath = resolvePath(args[0]);
 
-    // Special case: root directory always exists
-    if (targetPath === '/') {
-      state.currentDir = '/';
+    // Check if directory exists
+    try {
+      const stat = await api.vfs.stat(targetPath);
+      if (!stat) {
+        addOutput(`cd: ${targetPath}: No such file or directory`, 'error');
+        return;
+      }
+      if (stat.type !== 'dir') {
+        addOutput(`cd: not a directory: ${targetPath}`, 'error');
+        return;
+      }
+
+      // Change directory
+      state.currentDir = targetPath;
+      api.shell.setCwd(state.currentDir);
       updatePrompt();
-      return;
+    } catch (error) {
+      addOutput(`cd: ${error instanceof Error ? error.message : String(error)}`, 'error');
     }
-
-    // Request file stat via IPC
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:stat-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`cd: ${result.error}`, 'error');
-        } else if (result.type !== 'dir') {
-          addOutput(`cd: not a directory: ${targetPath}`, 'error');
-        } else {
-          state.currentDir = targetPath;
-          updatePrompt();
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:stat', { path: targetPath, responseChannel });
-    });
-  }
-
-  async function handleLs(args: string[]) {
-    const targetPath = args.length > 0 ? resolvePath(args[0]) : state.currentDir;
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:readdir-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`ls: ${result.error}`, 'error');
-        } else {
-          const entries = result.entries as Array<{ name: string; isDirectory: boolean }>;
-          if (entries.length === 0) {
-            // Empty directory - no output
-          } else {
-            entries.forEach(entry => {
-              // Add / suffix for directories
-              const displayName = entry.isDirectory ? entry.name + '/' : entry.name;
-              addOutput(displayName, entry.isDirectory ? 'dir' : 'file');
-            });
-          }
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:readdir', { path: targetPath, responseChannel });
-    });
-  }
-
-  async function handleCat(args: string[]) {
-    if (args.length === 0) {
-      addOutput('cat: missing file operand', 'error');
-      return;
-    }
-
-    const filePath = resolvePath(args[0]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:readfile-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`cat: ${result.error}`, 'error');
-        } else {
-          let content = result.content;
-          // Decode Uint8Array to string if needed
-          if (content instanceof Uint8Array) {
-            const decoder = new TextDecoder('utf-8');
-            content = decoder.decode(content);
-          }
-          addOutput(content);
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:readfile', { path: filePath, responseChannel });
-    });
-  }
-
-  async function handleMkdir(args: string[]) {
-    if (args.length === 0) {
-      addOutput('mkdir: missing operand', 'error');
-      return;
-    }
-
-    const dirPath = resolvePath(args[0]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:mkdir-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`mkdir: ${result.error}`, 'error');
-        } else {
-          addOutput(`Created directory: ${dirPath}`, 'success');
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:mkdir', { path: dirPath, responseChannel });
-    });
-  }
-
-  async function handleTouch(args: string[]) {
-    if (args.length === 0) {
-      addOutput('touch: missing file operand', 'error');
-      return;
-    }
-
-    const filePath = resolvePath(args[0]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:writefile-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`touch: ${result.error}`, 'error');
-        } else {
-          addOutput(`Created file: ${filePath}`, 'success');
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:writefile', { path: filePath, content: '', responseChannel });
-    });
-  }
-
-  async function handleRm(args: string[]) {
-    if (args.length === 0) {
-      addOutput('rm: missing operand', 'error');
-      return;
-    }
-
-    const targetPath = resolvePath(args[0]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:remove-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`rm: ${result.error}`, 'error');
-        } else {
-          addOutput(`Removed: ${targetPath}`, 'success');
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:remove', { path: targetPath, responseChannel });
-    });
-  }
-
-  async function handleMv(args: string[]) {
-    if (args.length < 2) {
-      addOutput('mv: missing operands', 'error');
-      return;
-    }
-
-    const sourcePath = resolvePath(args[0]);
-    const destPath = resolvePath(args[1]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:rename-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`mv: ${result.error}`, 'error');
-        } else {
-          addOutput(`Moved: ${sourcePath} → ${destPath}`, 'success');
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:rename', { oldPath: sourcePath, newPath: destPath, responseChannel });
-    });
-  }
-
-  async function handleCp(args: string[]) {
-    if (args.length < 2) {
-      addOutput('cp: missing operands', 'error');
-      return;
-    }
-
-    const sourcePath = resolvePath(args[0]);
-    const destPath = resolvePath(args[1]);
-
-    return new Promise<void>(resolve => {
-      const responseChannel = `vfs:copy-response:${Date.now()}`;
-
-      api.ipc.on(responseChannel, (result: any) => {
-        if (result.error) {
-          addOutput(`cp: ${result.error}`, 'error');
-        } else {
-          addOutput(`Copied: ${sourcePath} → ${destPath}`, 'success');
-        }
-        resolve();
-      });
-
-      api.ipc.send('vfs:copy', { sourcePath, destPath, responseChannel });
-    });
   }
 
   async function handlePs() {
