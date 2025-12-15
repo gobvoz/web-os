@@ -17,6 +17,7 @@ import { registerBuiltInCommands } from '@core/shell/commands';
 import { UserManager } from '@core/user/user-manager';
 import { CurrentUserService } from '@core/user/current-user.service';
 import { AuditLogger } from '@core/security/audit-logger';
+import { NotificationService } from '@core/notifications/notification.service';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -171,6 +172,11 @@ export class Kernel {
     this.services.registerFactory('events', () => new EventBus());
     this.services.registerFactory('processes', () => new ProcessManager());
     this.services.registerFactory('scheduler', () => new Scheduler());
+    // Notification service depends on EventBus; register as factory so it can be lazy
+    this.services.registerFactory('notifications', async () => {
+      const events = await this.getService<EventBus>('events');
+      return new NotificationService(events);
+    });
     this.services.registerInstance('archive', new TarGzService());
     this.services.registerInstance('workArea', new WorkAreaService());
 

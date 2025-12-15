@@ -1,6 +1,10 @@
 import { EventBus } from '@core/ipc/event-bus';
 import { WorkAreaService } from '@core/ui/work-area.service';
 import { compose, draggable, resizable, maximizable } from './windowing/behaviors';
+import { Stack } from './toolkit/Stack';
+import { Card } from './toolkit/Card';
+import { Button } from './toolkit/ButtonComponent';
+import { Text } from './toolkit/Text';
 
 export interface WindowDefinition {
   id: string;
@@ -42,6 +46,8 @@ export class WindowRenderer {
     this.events.on('ui:render:window:restore', payload => this.restoreWindow(payload));
     this.events.on('ui:render:window:minimize', payload => this.minimizeWindow(payload));
     this.events.on('ui:window:focus-or-minimize', payload => this.focusOrMinimizeWindow(payload));
+    // Permission warning dialog (simple Variant A implementation)
+    this.events.on('ui:permission-warning', payload => this.showPermissionWarning(payload));
   }
 
   renderWindow(win: WindowDefinition) {
@@ -399,5 +405,125 @@ export class WindowRenderer {
     if (clientX >= screenWidth - threshold) return 'right';
 
     return null;
+  }
+
+  private showPermissionWarning(payload: {
+    app: { name?: string; permissions?: unknown };
+    responseChannel: string;
+  }) {
+    // Prevent multiple modals
+    if (document.getElementById('system-permission-modal')) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'system-permission-modal';
+    overlay.className = 'system-modal__overlay';
+    overlay.style.position = 'fixed';
+    overlay.style.left = '0';
+    overlay.style.top = '0';
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+    overlay.style.background = 'rgba(0,0,0,0.4)';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.zIndex = '9999';
+
+    const title = Text({
+      children: `Security Warning`,
+      align: 'center',
+      size: 'lg',
+      weight: 'bold',
+    });
+    const appName = payload?.app?.name || 'Unknown App';
+    const msg = Text({
+      children: `"${appName}" requests broad permissions. Allow it to run with elevated access?`,
+      size: 'md',
+    });
+
+    // Render permission summary lines
+    const perms = (payload?.app as any)?.permissions || {};
+    const permLines: HTMLElement[] = [];
+    if (perms.vfs) {
+      if (perms.vfs.read && perms.vfs.read.length) {
+        permLines.push(Text({ children: `VFS Read: ${perms.vfs.read.join(', ')}`, size: 'sm' }));
+      }
+      if (perms.vfs.write && perms.vfs.write.length) {
+        permLines.push(Text({ children: `VFS Write: ${perms.vfs.write.join(', ')}`, size: 'sm' }));
+      }
+      if (perms.vfs.delete && perms.vfs.delete.length) {
+        permLines.push(
+          Text({ children: `VFS Delete: ${perms.vfs.delete.join(', ')}`, size: 'sm' }),
+        );
+      }
+    }
+    if (perms.system) {
+      if (perms.system.executeCommands) {
+        permLines.push(Text({ children: `System: Execute shell commands`, size: 'sm' }));
+      }
+      if (perms.system.allowProtectedPaths) {
+        permLines.push(Text({ children: `System: Access protected paths`, size: 'sm' }));
+      }
+    }
+    if (permLines.length === 0) {
+      permLines.push(Text({ children: 'No explicit permissions listed', size: 'sm' }));
+    }
+
+    const cancelBtn = Button({
+      label: 'Cancel',
+      variant: 'secondary',
+      onClick: () => sendResponse(false),
+    });
+    const trustBtn = Button({
+      label: 'Trust & Run',
+      variant: 'primary',
+      onClick: () => sendResponse(true),
+    });
+
+    const actions = Stack({
+      direction: 'horizontal',
+      gap: 'md',
+      justify: 'center',
+      children: [cancelBtn, trustBtn],
+    });
+
+    const bodyChildren = [title, msg, ...permLines, actions];
+    const card = Card({
+      padding: 'md',
+      width: 400,
+      children: Stack({ gap: 'md', children: bodyChildren }),
+    });
+
+    overlay.appendChild(card);
+    this.root.appendChild(overlay);
+
+    // Auto-close after timeout to avoid modal sticking around (and ensure response)
+    const timeoutMs = 30000;
+    const timeoutId = window.setTimeout(() => sendResponse(false), timeoutMs);
+
+    const cleanup = () => {
+      try {
+        overlay.remove();
+      } catch {
+        /* ignore remove errors */
+      }
+      clearTimeout(timeoutId);
+      window.removeEventListener('keydown', onKey);
+    };
+
+    const sendResponse = (value: boolean) => {
+      try {
+        this.events.emit(payload.responseChannel, value, 'ui:permission-dialog');
+      } catch {
+        /* best-effort emit */
+      }
+      cleanup();
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') sendResponse(false);
+      if (e.key === 'Enter') sendResponse(true);
+    };
+
+    window.addEventListener('keydown', onKey);
   }
 }

@@ -14,6 +14,7 @@ export interface StackProps {
   direction?: 'vertical' | 'horizontal';
   gap?: Spacing;
   align?: 'start' | 'center' | 'end' | 'stretch';
+  justify?: 'start' | 'center' | 'end' | 'space-between' | 'space-around';
   wrap?: boolean;
   children?: HTMLElement[];
 }
@@ -50,6 +51,7 @@ export interface ButtonProps {
 export interface TextProps {
   children?: string;
   size?: Size;
+  align?: 'left' | 'center' | 'right' | 'justify';
   weight?: 'normal' | 'medium' | 'bold';
   variant?: 'primary' | 'secondary' | 'muted';
 }
@@ -64,6 +66,8 @@ export interface CardProps {
   children?: HTMLElement | HTMLElement[];
   padding?: Spacing;
   variant?: 'default' | 'bordered' | 'elevated';
+  width?: number | string;
+  height?: number | string;
 }
 
 export interface SeparatorProps {

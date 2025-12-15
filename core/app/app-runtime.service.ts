@@ -3,14 +3,126 @@ import { AppDefinition } from './app-definition';
 import { AppLoader } from './app-loader';
 import { createSandbox } from './app-sandbox';
 import { AppProcess } from './app-process';
+import { EventBus } from '@core/ipc/event-bus';
+import { NotificationService } from '@core/notifications/notification.service';
 
 export class AppRuntimeService {
+  private confirmedApps = new Set<string>();
+  private confirmedLoaded = false;
+  private readonly confirmedFile = '/system/config/confirmed-apps.json';
+
   constructor(
     private kernel: Kernel,
     private loader: AppLoader,
   ) {}
 
-  async startApp(def: AppDefinition, payload?: any): Promise<number> {
+  private async ensureConfirmedLoaded() {
+    if (this.confirmedLoaded) return;
+
+    try {
+      const vfs = await this.kernel.getService<any>('vfs');
+      const raw = await vfs.readFile(this.confirmedFile);
+      if (raw) {
+        const arr = JSON.parse(raw) as string[];
+        for (const id of arr) this.confirmedApps.add(id);
+      }
+    } catch (err) {
+      // ignore missing file or parse errors
+    }
+
+    this.confirmedLoaded = true;
+  }
+
+  private async persistConfirmed() {
+    try {
+      const vfs = await this.kernel.getService<any>('vfs');
+      const dir = this.confirmedFile.substring(0, this.confirmedFile.lastIndexOf('/')) || '/';
+      // ensure parent exists
+      try {
+        await vfs.mkdir(dir);
+      } catch {
+        // ignore
+      }
+      await vfs.writeFile(this.confirmedFile, JSON.stringify([...this.confirmedApps], null, 2));
+    } catch {
+      // best-effort
+    }
+  }
+
+  private checkBroadPermissions(appDef: AppDefinition): boolean {
+    const perms = appDef.permissions as any;
+    if (!perms) return false;
+
+    return (
+      perms.vfs?.read?.includes('/**') ||
+      perms.vfs?.write?.includes('/**') ||
+      perms.system?.executeCommands === true ||
+      perms.system?.allowProtectedPaths === true
+    );
+  }
+
+  private waitForResponse(events: EventBus, channel: string, timeout = 30000) {
+    return new Promise<boolean>(resolve => {
+      let called = false;
+      const handler = (payload: any) => {
+        if (called) return;
+        called = true;
+        resolve(Boolean(payload));
+      };
+
+      events.on(channel, handler as any);
+
+      setTimeout(() => {
+        if (!called) {
+          try {
+            events.off(channel, handler as any);
+          } catch {}
+          resolve(false);
+        }
+      }, timeout);
+    });
+  }
+
+  private async showPermissionWarning(appDef: AppDefinition): Promise<boolean> {
+    const events = await this.kernel.getService<EventBus>('events');
+
+    const resp = `permission:resp:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    // emit an event so UI can show dialog and respond on resp channel
+    await events.emit('ui:permission-warning', { app: appDef, responseChannel: resp }, 'kernel');
+
+    const ok = await this.waitForResponse(events, resp, 30000);
+    return ok;
+  }
+
+  async startApp(def: AppDefinition, payload?: any): Promise<number | null> {
+    // ensure confirmed apps loaded
+    await this.ensureConfirmedLoaded();
+
+    // If app requests broad permissions, ensure the user has confirmed
+    const needsWarning = this.checkBroadPermissions(def);
+    if (needsWarning && !this.confirmedApps.has(def.id)) {
+      const confirmed = await this.showPermissionWarning(def);
+      const notifications = await this.kernel.getService<NotificationService>('notifications');
+      if (!confirmed) {
+        // notify and abort
+        notifications.notify(
+          'Launch cancelled',
+          `${def.name} was not allowed to run with broad permissions`,
+          'warn',
+        );
+        return null;
+      }
+
+      // user approved - persist
+      this.confirmedApps.add(def.id);
+      await this.persistConfirmed();
+      notifications.notify(
+        'App trusted',
+        `${def.name} was allowed to run with elevated permissions`,
+        'success',
+      );
+    }
+
     // loading the app entry point
     const entry = await this.loader.load(def);
 

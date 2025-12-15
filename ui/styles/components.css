@@ -269,6 +269,22 @@
   align-items: stretch;
 }
 
+.ui-stack--justify-start {
+  justify-content: flex-start;
+}
+.ui-stack--justify-center {
+  justify-content: center;
+}
+.ui-stack--justify-end {
+  justify-content: flex-end;
+}
+.ui-stack--justify-space-between {
+  justify-content: space-between;
+}
+.ui-stack--justify-space-around {
+  justify-content: space-around;
+}
+
 .ui-stack--wrap {
   flex-wrap: wrap;
 }
