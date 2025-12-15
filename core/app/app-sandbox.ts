@@ -23,18 +23,22 @@ export async function createSandbox(
 
   // Create permission checker for this app
   const permissionChecker = appDef ? new PermissionChecker(appDef) : null;
+  const isManifestPath = (p: string) => /^\/apps\/[a-z]+\/[a-z0-9-]+\/manifest\.json$/.test(p);
 
   return {
     ipc: {
       send: (channel: string, data: any) => {
-        events.emit(channel, data, `app:${pid}`);
+        const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
+        events.emit(channel, data, sender);
       },
       on: (channel: string, callback: (data: any) => void) => {
-        events.on(channel, callback, `app:${pid}`);
+        const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
+        events.on(channel, callback, sender);
       },
       // TODO: remove this (only for system apps)
       systemOn: (channel: string, callback: (data: any) => void) => {
-        events.on(channel, callback, `app:${pid}`);
+        const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
+        events.on(channel, callback, sender);
       },
     },
 
@@ -101,6 +105,32 @@ export async function createSandbox(
       },
 
       writeFile: async (path: string, data: any) => {
+        // Manifest handling: user apps cannot modify manifests; system apps may
+        if (isManifestPath(path)) {
+          if (!appDef?.system) {
+            auditLogger.log({
+              appId: appDef?.id || 'unknown',
+              appName: appDef?.name || 'Unknown App',
+              operation: 'write',
+              path,
+              allowed: false,
+              reason: 'Cannot modify manifest',
+            });
+            throw new Error(`Permission denied: cannot modify manifest ${path}`);
+          }
+
+          // system app - allow manifest write regardless of manifest permissions
+          auditLogger.log({
+            appId: appDef?.id || 'unknown',
+            appName: appDef?.name || 'Unknown App',
+            operation: 'write',
+            path,
+            allowed: true,
+          });
+
+          return vfs.writeFile(path, data);
+        }
+
         const allowed = !permissionChecker || permissionChecker.canWrite(path);
 
         auditLogger.log({
@@ -115,6 +145,7 @@ export async function createSandbox(
         if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot write ${path}`);
         }
+
         return vfs.writeFile(path, data);
       },
 
@@ -161,6 +192,31 @@ export async function createSandbox(
       },
 
       rm: async (path: string) => {
+        // Manifest handling: user apps cannot delete manifests; system apps may
+        if (isManifestPath(path)) {
+          if (!appDef?.system) {
+            auditLogger.log({
+              appId: appDef?.id || 'unknown',
+              appName: appDef?.name || 'Unknown App',
+              operation: 'delete',
+              path,
+              allowed: false,
+              reason: 'Cannot delete manifest',
+            });
+            throw new Error(`Permission denied: cannot delete manifest ${path}`);
+          }
+
+          auditLogger.log({
+            appId: appDef?.id || 'unknown',
+            appName: appDef?.name || 'Unknown App',
+            operation: 'delete',
+            path,
+            allowed: true,
+          });
+
+          return vfs.rm(path);
+        }
+
         const allowed = !permissionChecker || permissionChecker.canDelete(path);
 
         auditLogger.log({
@@ -175,11 +231,37 @@ export async function createSandbox(
         if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot delete ${path}`);
         }
+
         return vfs.rm(path);
       },
 
       rename: async (oldPath: string, newName: string) => {
         // Rename requires delete permission on old path and write on parent directory
+        // Manifest handling: user apps cannot rename manifests; system apps may
+        if (isManifestPath(oldPath)) {
+          if (!appDef?.system) {
+            auditLogger.log({
+              appId: appDef?.id || 'unknown',
+              appName: appDef?.name || 'Unknown App',
+              operation: 'rename',
+              path: oldPath,
+              allowed: false,
+              reason: 'Cannot rename manifest',
+            });
+            throw new Error(`Permission denied: cannot rename manifest ${oldPath}`);
+          }
+
+          auditLogger.log({
+            appId: appDef?.id || 'unknown',
+            appName: appDef?.name || 'Unknown App',
+            operation: 'rename',
+            path: oldPath,
+            allowed: true,
+          });
+
+          return vfs.rename(oldPath, newName);
+        }
+
         const parentDir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
         const allowed =
           !permissionChecker ||
@@ -197,6 +279,7 @@ export async function createSandbox(
         if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot rename ${oldPath}`);
         }
+
         return vfs.rename(oldPath, newName);
       },
     },

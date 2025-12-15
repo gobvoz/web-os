@@ -20,6 +20,7 @@ const systemApps = [
 // Default user and system apps available in the system
 const defaultAppsList = [
   { id: 'app-manager', type: 'system' as const },
+  { id: 'audit-viewer', type: 'system' as const },
   { id: 'text-editor', type: 'user' as const },
   { id: 'calculator', type: 'user' as const },
   { id: 'counter', type: 'user' as const },
