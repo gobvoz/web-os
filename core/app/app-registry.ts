@@ -26,6 +26,7 @@ const defaultAppsList = [
   { id: 'clock', type: 'user' as const },
   { id: 'file-manager', type: 'user' as const },
   { id: 'terminal', type: 'user' as const },
+  { id: 'security-test', type: 'user' as const },
 ];
 
 export class AppRegistry {

@@ -16,6 +16,7 @@ import { ShellService } from '@core/shell/shell.service';
 import { registerBuiltInCommands } from '@core/shell/commands';
 import { UserManager } from '@core/user/user-manager';
 import { CurrentUserService } from '@core/user/current-user.service';
+import { AuditLogger } from '@core/security/audit-logger';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -37,6 +38,9 @@ export class Kernel {
     await this.initShell();
 
     this.registerCoreServices();
+
+    // Initialize Audit Logger (after EventBus is registered)
+    await this.initAuditLogger();
 
     // Initialize core services
     const events = await this.getService<EventBus>('events');
@@ -83,6 +87,46 @@ export class Kernel {
     this.services.registerInstance('currentUser', currentUser);
 
     console.log('[Kernel] User Management initialized:', currentUser.getCurrentUser().username);
+  }
+
+  private async initAuditLogger() {
+    const auditLogger = new AuditLogger();
+    this.services.registerInstance('auditLogger', auditLogger);
+
+    // IPC handlers for audit log access
+    const events = await this.getService<EventBus>('events');
+
+    events.on('audit:get-logs', (payload: { filter?: unknown; responseChannel: string }, ctx) => {
+      // Only system apps can access audit logs
+      if (!ctx.sender?.startsWith('system:')) {
+        console.warn('[Security] Non-system app attempted to access audit logs:', ctx.sender);
+        return;
+      }
+
+      const logs = auditLogger.getLogs(payload.filter as any);
+      events.emit(payload.responseChannel, logs, 'kernel');
+    });
+
+    events.on('audit:get-stats', (payload: { responseChannel: string }, ctx) => {
+      if (!ctx.sender?.startsWith('system:')) {
+        console.warn('[Security] Non-system app attempted to access audit stats:', ctx.sender);
+        return;
+      }
+
+      const stats = auditLogger.getStats();
+      events.emit(payload.responseChannel, stats, 'kernel');
+    });
+
+    events.on('audit:clear-logs', (_payload: unknown, ctx) => {
+      if (!ctx.sender?.startsWith('system:')) {
+        console.warn('[Security] Non-system app attempted to clear audit logs:', ctx.sender);
+        return;
+      }
+
+      auditLogger.clear();
+    });
+
+    console.log('[Kernel] Audit Logger initialized');
   }
 
   private async initShell() {

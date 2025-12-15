@@ -7,6 +7,7 @@ import { AppDefinition } from './app-definition';
 import { AppProcess } from './app-process';
 import { createUIApi } from '@ui/framework/create-ui-api';
 import { PermissionChecker } from '../security/permission-checker';
+import { AuditLogger } from '../security/audit-logger';
 
 export async function createSandbox(
   kernel: Kernel,
@@ -18,6 +19,7 @@ export async function createSandbox(
   const vfs = await kernel.getService<IndexedDBVFS>('vfs');
   const scheduler = await kernel.getService<Scheduler>('scheduler');
   const shell = await kernel.getService<ShellService>('shell');
+  const auditLogger = await kernel.getService<AuditLogger>('auditLogger');
 
   // Create permission checker for this app
   const permissionChecker = appDef ? new PermissionChecker(appDef) : null;
@@ -81,21 +83,54 @@ export async function createSandbox(
     },
     vfs: {
       readFile: async (path: string) => {
-        if (permissionChecker && !permissionChecker.canRead(path)) {
+        const allowed = !permissionChecker || permissionChecker.canRead(path);
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'read',
+          path,
+          allowed,
+          reason: allowed ? undefined : 'No read permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot read ${path}`);
         }
         return vfs.readFile(path);
       },
 
       writeFile: async (path: string, data: any) => {
-        if (permissionChecker && !permissionChecker.canWrite(path)) {
+        const allowed = !permissionChecker || permissionChecker.canWrite(path);
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'write',
+          path,
+          allowed,
+          reason: allowed ? undefined : 'No write permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot write ${path}`);
         }
         return vfs.writeFile(path, data);
       },
 
       readdir: async (path: string) => {
-        if (permissionChecker && !permissionChecker.canRead(path)) {
+        const allowed = !permissionChecker || permissionChecker.canRead(path);
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'readdir',
+          path,
+          allowed,
+          reason: allowed ? undefined : 'No read permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot read ${path}`);
         }
         return vfs.readdir(path);
@@ -103,18 +138,41 @@ export async function createSandbox(
 
       stat: async (path: string) => {
         // stat is allowed for navigation (cd command), no permission check
+        // No audit logging for stat (too noisy, used for cd)
         return vfs.stat(path);
       },
 
       mkdir: async (path: string) => {
-        if (permissionChecker && !permissionChecker.canWrite(path)) {
+        const allowed = !permissionChecker || permissionChecker.canWrite(path);
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'mkdir',
+          path,
+          allowed,
+          reason: allowed ? undefined : 'No write permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot create directory ${path}`);
         }
         return vfs.mkdir(path);
       },
 
       rm: async (path: string) => {
-        if (permissionChecker && !permissionChecker.canDelete(path)) {
+        const allowed = !permissionChecker || permissionChecker.canDelete(path);
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'delete',
+          path,
+          allowed,
+          reason: allowed ? undefined : 'No delete permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot delete ${path}`);
         }
         return vfs.rm(path);
@@ -123,10 +181,20 @@ export async function createSandbox(
       rename: async (oldPath: string, newName: string) => {
         // Rename requires delete permission on old path and write on parent directory
         const parentDir = oldPath.substring(0, oldPath.lastIndexOf('/')) || '/';
-        if (
-          permissionChecker &&
-          (!permissionChecker.canDelete(oldPath) || !permissionChecker.canWrite(parentDir))
-        ) {
+        const allowed =
+          !permissionChecker ||
+          (permissionChecker.canDelete(oldPath) && permissionChecker.canWrite(parentDir));
+
+        auditLogger.log({
+          appId: appDef?.id || 'unknown',
+          appName: appDef?.name || 'Unknown App',
+          operation: 'rename',
+          path: oldPath,
+          allowed,
+          reason: allowed ? undefined : 'No delete/write permission',
+        });
+
+        if (!allowed) {
           throw new Error(`Permission denied: ${appDef?.name} cannot rename ${oldPath}`);
         }
         return vfs.rename(oldPath, newName);

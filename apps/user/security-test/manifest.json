@@ -1,0 +1,15 @@
+{
+  "id": "security-test",
+  "name": "Security Test",
+  "version": "1.0.0",
+  "description": "Test permission system",
+  "entry": "main.ts",
+  "system": false,
+  "icon": "shield.svg",
+  "permissions": {
+    "vfs": {
+      "read": ["/home/root/**"],
+      "write": ["/tmp/**"]
+    }
+  }
+}
