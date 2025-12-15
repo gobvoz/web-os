@@ -35,6 +35,7 @@ export class EventBus {
       'kernel:process:kill',
       'kernel:process:list',
       'kernel:app:launch',
+      'kernel:get-current-user',
     ];
 
     this.use(async (payload, ctx, next) => {

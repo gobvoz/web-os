@@ -14,6 +14,8 @@ import { TaskbarSettingsService } from '@core/services/taskbar-settings.service'
 import { DesktopSettingsService } from '@core/services/desktop-settings.service';
 import { ShellService } from '@core/shell/shell.service';
 import { registerBuiltInCommands } from '@core/shell/commands';
+import { UserManager } from '@core/user/user-manager';
+import { CurrentUserService } from '@core/user/current-user.service';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -27,6 +29,9 @@ export class Kernel {
 
     // Initialize VFS BEFORE anything else
     await this.initVFS();
+
+    // Initialize User Management (after VFS)
+    await this.initUserManagement();
 
     // Initialize Shell Service after VFS
     await this.initShell();
@@ -66,12 +71,26 @@ export class Kernel {
     this.services.registerInstance('vfs', vfs);
   }
 
+  private async initUserManagement() {
+    const vfs = await this.getService<IndexedDBVFS>('vfs');
+
+    const userManager = new UserManager(vfs);
+    await userManager.init();
+    this.services.registerInstance('userManager', userManager);
+
+    const currentUser = new CurrentUserService(userManager);
+    await currentUser.init();
+    this.services.registerInstance('currentUser', currentUser);
+
+    console.log('[Kernel] User Management initialized:', currentUser.getCurrentUser().username);
+  }
+
   private async initShell() {
     const vfs = await this.getService<IndexedDBVFS>('vfs');
     const shell = new ShellService(vfs);
 
-    // Register built-in commands
-    registerBuiltInCommands(shell, vfs);
+    // Register built-in commands (pass kernel for user commands)
+    registerBuiltInCommands(shell, vfs, this);
 
     this.services.registerInstance('shell', shell);
   }
@@ -145,6 +164,17 @@ export class Kernel {
     const taskbarSettings = await this.getService<TaskbarSettingsService>('taskbarSettings');
     const desktopSettings = await this.getService<DesktopSettingsService>('desktopSettings');
     const vfs = await this.getService<IndexedDBVFS>('vfs');
+    const currentUser = await this.getService<CurrentUserService>('currentUser');
+
+    // Get current user info
+    events.on('kernel:get-current-user', () => {
+      const user = currentUser.getCurrentUser();
+      const userInfo = {
+        username: user.username,
+        isAdmin: currentUser.isAdmin(),
+      };
+      events.emit('kernel:current-user-info', userInfo, 'kernel');
+    });
 
     // App pin/unpin request - only kernel can modify user settings
     events.on('kernel:app:set-pinned', async ({ appId, pinned }) => {

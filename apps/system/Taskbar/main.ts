@@ -41,6 +41,15 @@ export default function Taskbar(api: any) {
 
   document.body.appendChild(taskbar);
 
+  // Container for app buttons (center)
+  const appsContainer = document.createElement('div');
+  appsContainer.style.display = 'flex';
+  appsContainer.style.flex = '1';
+  appsContainer.style.gap = '4px';
+  appsContainer.style.alignItems = 'center';
+  appsContainer.style.justifyContent = 'center';
+  taskbar.appendChild(appsContainer);
+
   // State: Map of appId -> TaskbarItem
   const items = new Map<string, TaskbarItem>();
 
@@ -192,7 +201,7 @@ export default function Taskbar(api: any) {
   });
 
   function render() {
-    taskbar.innerHTML = '';
+    appsContainer.innerHTML = '';
 
     items.forEach(item => {
       const button = document.createElement('button');
@@ -450,9 +459,36 @@ export default function Taskbar(api: any) {
         }, 0);
       });
 
-      taskbar.appendChild(button);
+      appsContainer.appendChild(button);
     });
   }
+
+  // User indicator (right side)
+  const userIndicator = document.createElement('div');
+  userIndicator.style.marginLeft = 'auto';
+  userIndicator.style.padding = '8px 12px';
+  userIndicator.style.fontSize = '13px';
+  userIndicator.style.color = 'rgba(255, 255, 255, 0.8)';
+  userIndicator.style.display = 'flex';
+  userIndicator.style.alignItems = 'center';
+  userIndicator.style.gap = '6px';
+  userIndicator.style.cursor = 'default';
+  userIndicator.title = 'Current user';
+  userIndicator.textContent = '⏳ Loading...'; // Placeholder
+
+  // Add to DOM first
+  taskbar.appendChild(userIndicator);
+
+  // Listen for current user info
+  api.ipc.systemOn(
+    'kernel:current-user-info',
+    (userInfo: { username: string; isAdmin: boolean }) => {
+      userIndicator.textContent = userInfo.username;
+    },
+  );
+
+  // Request current user info
+  api.ipc.send('kernel:get-current-user', {});
 
   // Register cleanup callback
   api.onDestroy(() => {

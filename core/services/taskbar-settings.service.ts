@@ -1,5 +1,6 @@
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import { Kernel } from '@core/kernel/kernel';
+import { CurrentUserService } from '@core/user/current-user.service';
 
 /**
  * TaskbarSettings Service
@@ -8,16 +9,16 @@ import { Kernel } from '@core/kernel/kernel';
  */
 export class TaskbarSettingsService {
   private pinnedApps: string[] = [];
-  private settingsPath: string;
+  private settingsPath!: string;
 
-  constructor(private kernel: Kernel) {
-    // TODO: Replace with actual user service when implemented
-    // For now, use root user directory
-    const userId = 'root';
-    this.settingsPath = `/home/${userId}/.config/taskbar.json`;
-  }
+  constructor(private kernel: Kernel) {}
 
   async init() {
+    // Get current user and use their home directory
+    const currentUser = await this.kernel.getService<CurrentUserService>('currentUser');
+    const user = currentUser.getCurrentUser();
+    this.settingsPath = `${user.homeDir}/.config/taskbar.json`;
+
     await this.load();
   }
 
