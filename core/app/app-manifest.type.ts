@@ -3,7 +3,6 @@ export interface AppManifest {
   name: string;
   entry: string;
   version?: string;
-  permissions?: string[];
   system?: boolean;
   icon?: string;
   pinnedToTaskbar?: boolean;
@@ -14,4 +13,23 @@ export interface AppManifest {
     width?: number;
     height?: number;
   };
+  permissions?: AppPermissions;
+}
+
+export interface AppPermissions {
+  vfs?: VFSPermissions;
+  system?: SystemPermissions;
+}
+
+export interface VFSPermissions {
+  read?: string[]; // Glob patterns like ['/home/**', '/tmp/**']
+  write?: string[]; // Glob patterns like ['/home/user/documents/**']
+  delete?: string[]; // Glob patterns like ['/tmp/**']
+}
+
+export interface SystemPermissions {
+  executeCommands?: boolean; // For Terminal
+  manageWindows?: boolean; // For Desktop/WindowManager
+  manageApps?: boolean; // For AppManager
+  allowProtectedPaths?: boolean; // Allow writing to /system/**
 }

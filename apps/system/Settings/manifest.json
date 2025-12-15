@@ -5,5 +5,15 @@
   "description": "System settings and configuration",
   "entry": "main.ts",
   "system": false,
-  "icon": "settings.svg"
+  "icon": "settings.svg",
+  "permissions": {
+    "vfs": {
+      "read": ["/**"],
+      "write": ["/home/**/.config/**", "/system/config/**"],
+      "delete": ["/tmp/**"]
+    },
+    "system": {
+      "allowProtectedPaths": true
+    }
+  }
 }

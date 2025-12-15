@@ -6,5 +6,12 @@
   "entry": "main.ts",
   "system": false,
   "icon": "text-editor.svg",
-  "extensions": [".txt", ".md", ".json"]
+  "extensions": [".txt", ".md", ".json"],
+  "permissions": {
+    "vfs": {
+      "read": ["/home/**", "/tmp/**"],
+      "write": ["/home/**", "/tmp/**"],
+      "delete": ["/home/**", "/tmp/**"]
+    }
+  }
 }

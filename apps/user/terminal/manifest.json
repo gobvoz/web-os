@@ -7,14 +7,16 @@
   "icon": "terminal.svg",
   "entry": "main.ts",
   "system": false,
-  "permissions": [
-    "vfs:read",
-    "vfs:write",
-    "process:list",
-    "process:kill",
-    "app:launch",
-    "app:list"
-  ],
+  "permissions": {
+    "vfs": {
+      "read": ["/**"],
+      "write": ["/**"],
+      "delete": ["/home/**", "/tmp/**"]
+    },
+    "system": {
+      "executeCommands": true
+    }
+  },
   "window": {
     "title": "Terminal",
     "width": 800,

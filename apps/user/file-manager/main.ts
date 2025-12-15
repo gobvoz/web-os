@@ -314,7 +314,8 @@ export default async function (api: any) {
     }
 
     if (!name) return;
-    await api.vfs.mkdir(currentPath + '/' + name);
+    const newPath = currentPath === '/' ? `/${name}` : `${currentPath}/${name}`;
+    await api.vfs.mkdir(newPath);
     await navigate(currentPath);
   };
   actionBar.appendChild(btnNewFolder);

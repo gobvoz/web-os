@@ -12,5 +12,10 @@
     "resizable": true,
     "minimizable": true,
     "maximizable": true
+  },
+  "permissions": {
+    "system": {
+      "manageApps": true
+    }
   }
 }

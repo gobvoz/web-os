@@ -5,5 +5,12 @@
   "description": "Browse and manage files",
   "entry": "main.ts",
   "system": false,
-  "icon": "file-manager.svg"
+  "icon": "file-manager.svg",
+  "permissions": {
+    "vfs": {
+      "read": ["/**"],
+      "write": ["/**"],
+      "delete": ["/home/**", "/tmp/**"]
+    }
+  }
 }

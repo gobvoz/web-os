@@ -34,6 +34,20 @@ export class IndexedDBVFS {
   }
 
   async initDefaultStructure() {
+    // Ensure root directory exists
+    const root = await this.get('/');
+    if (!root) {
+      await this.put({
+        path: '/',
+        name: '',
+        parent: '',
+        type: 'dir',
+        content: null,
+        createdAt: Date.now(),
+        modifiedAt: Date.now(),
+      });
+    }
+
     await this.mkdir('/home');
     await this.mkdir('/home/root');
     await this.mkdir('/home/root/.config');
@@ -121,15 +135,18 @@ export class IndexedDBVFS {
       throw new Error("Path must start with '/'");
     }
 
-    const existing = await this.get(path);
+    // Normalize path (remove duplicate slashes)
+    const normalizedPath = path.replace(/\/+/g, '/');
+
+    const existing = await this.get(normalizedPath);
     if (existing) return;
 
     const now = Date.now();
-    const name = path.split('/').pop() || '';
-    const parent = path.split('/').slice(0, -1).join('/') || '/';
+    const name = normalizedPath.split('/').pop() || '';
+    const parent = normalizedPath.split('/').slice(0, -1).join('/') || '/';
 
     await this.put({
-      path,
+      path: normalizedPath,
       name,
       parent,
       type: 'dir',
@@ -159,7 +176,8 @@ export class IndexedDBVFS {
 
         if (record.path.startsWith(prefix)) {
           const rest = record.path.slice(prefix.length);
-          if (!rest.includes('/')) {
+          // Skip empty strings (e.g., when listing root and finding root itself)
+          if (rest && !rest.includes('/')) {
             results.push(rest);
           }
         }
