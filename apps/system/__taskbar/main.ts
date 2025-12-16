@@ -1,3 +1,5 @@
+import './style.css';
+
 interface TaskbarItem {
   appId: string;
   appName: string;
@@ -10,44 +12,14 @@ interface TaskbarItem {
 export default function Taskbar(api: any) {
   const taskbar = document.createElement('div');
   taskbar.id = 'taskbar';
-  taskbar.style.position = 'absolute';
-  taskbar.style.bottom = '0';
-  taskbar.style.left = '0';
-  taskbar.style.width = '100%';
-  taskbar.style.height = '52px';
-  taskbar.style.display = 'flex';
-  taskbar.style.alignItems = 'center';
-  taskbar.style.justifyContent = 'center';
-  taskbar.style.padding = '0 8px';
-  taskbar.style.gap = '4px';
-  taskbar.style.color = 'white';
-  taskbar.style.zIndex = '1000';
-  taskbar.style.transition = 'background 0.2s, border-top 0.2s';
-
-  // Transparent by default
-  taskbar.style.background = 'transparent';
-  taskbar.style.borderTop = '1px solid transparent';
-
-  // Add hover effect
-  taskbar.addEventListener('mouseenter', () => {
-    taskbar.style.background = 'rgba(26, 26, 26, 0.5)'; // Same as window background
-    taskbar.style.borderTop = '1px solid #404040'; // Same as window border
-  });
-
-  taskbar.addEventListener('mouseleave', () => {
-    taskbar.style.background = 'transparent';
-    taskbar.style.borderTop = '1px solid transparent';
-  });
+  taskbar.className = 'taskbar';
 
   document.body.appendChild(taskbar);
 
   // Container for app buttons (center)
   const appsContainer = document.createElement('div');
-  appsContainer.style.display = 'flex';
-  appsContainer.style.flex = '1';
-  appsContainer.style.gap = '4px';
-  appsContainer.style.alignItems = 'center';
-  appsContainer.style.justifyContent = 'center';
+  appsContainer.className = 'taskbar_app-container';
+
   taskbar.appendChild(appsContainer);
 
   // State: Map of appId -> TaskbarItem
@@ -205,37 +177,17 @@ export default function Taskbar(api: any) {
 
     items.forEach(item => {
       const button = document.createElement('button');
-      button.className = 'taskbar-item';
-      button.style.minWidth = '48px';
-      button.style.width = '52px';
-      button.style.height = '48px';
-      button.style.padding = '0';
-      button.style.background = item.windows.length > 0 ? '#34495e' : 'transparent';
-      button.style.border = 'none';
-      button.style.borderRadius = '4px';
-      button.style.color = 'white';
-      button.style.cursor = 'pointer';
-      button.style.display = 'flex';
-      button.style.alignItems = 'center';
-      button.style.justifyContent = 'center';
-      button.style.position = 'relative';
-      button.style.transition = 'background 0.15s';
+      button.className = 'taskbar_item';
       button.title = item.appName;
 
       // Icon container with img element
       const iconContainer = document.createElement('span');
-      iconContainer.style.display = 'flex';
-      iconContainer.style.alignItems = 'center';
-      iconContainer.style.justifyContent = 'center';
-      iconContainer.style.width = '48px';
-      iconContainer.style.height = '48px';
+      iconContainer.className = 'taskbar_icon-container';
 
       const iconImg = document.createElement('img');
       iconImg.src = item.icon || '/icons/default.svg';
       iconImg.alt = item.appName;
-      iconImg.style.width = '46px';
-      iconImg.style.height = '46px';
-      iconImg.style.objectFit = 'contain';
+      iconImg.className = 'taskbar_icon-image';
 
       // Fallback to default icon on error
       iconImg.onerror = () => {
@@ -250,19 +202,7 @@ export default function Taskbar(api: any) {
       // Badge for multiple windows
       if (item.windows.length > 1) {
         const badge = document.createElement('div');
-        badge.style.position = 'absolute';
-        badge.style.top = '2px';
-        badge.style.right = '2px';
-        badge.style.minWidth = '16px';
-        badge.style.height = '16px';
-        badge.style.background = '#e74c3c';
-        badge.style.borderRadius = '8px';
-        badge.style.fontSize = '10px';
-        badge.style.fontWeight = 'bold';
-        badge.style.display = 'flex';
-        badge.style.alignItems = 'center';
-        badge.style.justifyContent = 'center';
-        badge.style.padding = '0 4px';
+        badge.className = 'taskbar_window-badge';
         badge.textContent = item.windows.length.toString();
         button.appendChild(badge);
       }
@@ -270,24 +210,10 @@ export default function Taskbar(api: any) {
       // Running indicator (dot at bottom)
       if (item.windows.length > 0) {
         const indicator = document.createElement('div');
-        indicator.style.position = 'absolute';
-        indicator.style.bottom = '2px';
-        indicator.style.left = '50%';
-        indicator.style.transform = 'translateX(-50%)';
-        indicator.style.width = '4px';
-        indicator.style.height = '4px';
-        indicator.style.borderRadius = '50%';
-        indicator.style.background = '#3498db';
+        indicator.className = 'taskbar_running-indicator';
         button.appendChild(indicator);
+        button.classList.add('taskbar_item--active');
       }
-
-      // Hover effect
-      button.addEventListener('mouseenter', () => {
-        button.style.background = '#34495e';
-      });
-      button.addEventListener('mouseleave', () => {
-        button.style.background = item.windows.length > 0 ? '#34495e' : 'transparent';
-      });
 
       // Click handler
       button.addEventListener('click', () => {
@@ -326,16 +252,8 @@ export default function Taskbar(api: any) {
 
         // Create context menu (same style as file manager)
         const menu = document.createElement('div');
-        menu.className = 'taskbar-context-menu';
-        menu.style.position = 'fixed';
+        menu.className = 'taskbar_context-menu';
         menu.style.left = e.clientX + 'px';
-        menu.style.bottom = '60px'; // Above taskbar
-        menu.style.backgroundColor = '#1a1a1a';
-        menu.style.border = '1px solid #444';
-        menu.style.padding = '2px 0';
-        menu.style.boxShadow = '0 2px 5px rgba(0,0,0,0.2)';
-        menu.style.zIndex = '10000';
-        menu.style.fontFamily = 'monospace';
 
         // Close menu handler - declared early to be used in click handlers
         const closeMenu = (event?: MouseEvent) => {
@@ -348,16 +266,8 @@ export default function Taskbar(api: any) {
 
         // Pin/Unpin option
         const pinOption = document.createElement('div');
+        pinOption.className = 'taskbar_menu-item';
         pinOption.textContent = item.pinned ? 'Unpin from taskbar' : 'Pin to taskbar';
-        pinOption.style.padding = '5px 10px';
-        pinOption.style.cursor = 'pointer';
-
-        pinOption.addEventListener('mouseenter', () => {
-          pinOption.style.backgroundColor = '#505050';
-        });
-        pinOption.addEventListener('mouseleave', () => {
-          pinOption.style.backgroundColor = '';
-        });
 
         pinOption.addEventListener('click', e => {
           e.stopPropagation(); // Prevent event bubbling
@@ -383,28 +293,13 @@ export default function Taskbar(api: any) {
         // List of windows (if multiple windows)
         if (item.windows.length > 1) {
           const separator = document.createElement('div');
-          separator.style.height = '1px';
-          separator.style.background = '#444';
-          separator.style.margin = '4px 0';
+          separator.className = 'taskbar_menu-separator';
           menu.appendChild(separator);
 
           item.windows.forEach((win, index) => {
             const winOption = document.createElement('div');
+            winOption.className = 'taskbar_menu-item';
             winOption.textContent = `${index + 1}. ${win.title}`;
-            winOption.style.padding = '5px 10px';
-            winOption.style.cursor = 'pointer';
-            winOption.style.whiteSpace = 'nowrap';
-            winOption.style.overflow = 'hidden';
-            winOption.style.textOverflow = 'ellipsis';
-            winOption.style.maxWidth = '250px';
-
-            winOption.addEventListener('mouseenter', () => {
-              winOption.style.backgroundColor = '#505050';
-            });
-            winOption.addEventListener('mouseleave', () => {
-              winOption.style.backgroundColor = '';
-            });
-
             winOption.addEventListener('click', e => {
               e.stopPropagation(); // Prevent event bubbling
               item.lastFocusedWindowIndex = index;
@@ -423,22 +318,12 @@ export default function Taskbar(api: any) {
         // Close all windows option (if has windows)
         if (item.windows.length > 0) {
           const separator = document.createElement('div');
-          separator.style.height = '1px';
-          separator.style.background = '#444';
-          separator.style.margin = '4px 0';
+          separator.className = 'taskbar_menu-separator';
           menu.appendChild(separator);
 
           const closeAllOption = document.createElement('div');
+          closeAllOption.className = 'taskbar_menu-item';
           closeAllOption.textContent = 'Close all windows';
-          closeAllOption.style.padding = '5px 10px';
-          closeAllOption.style.cursor = 'pointer';
-
-          closeAllOption.addEventListener('mouseenter', () => {
-            closeAllOption.style.backgroundColor = '#505050';
-          });
-          closeAllOption.addEventListener('mouseleave', () => {
-            closeAllOption.style.backgroundColor = '';
-          });
 
           closeAllOption.addEventListener('click', e => {
             e.stopPropagation(); // Prevent event bubbling
@@ -465,15 +350,7 @@ export default function Taskbar(api: any) {
 
   // User indicator (right side)
   const userIndicator = document.createElement('div');
-  userIndicator.style.marginLeft = 'auto';
-  userIndicator.style.padding = '8px 12px';
-  userIndicator.style.fontSize = '13px';
-  userIndicator.style.color = 'rgba(255, 255, 255, 0.8)';
-  userIndicator.style.display = 'flex';
-  userIndicator.style.alignItems = 'center';
-  userIndicator.style.gap = '6px';
-  userIndicator.style.cursor = 'default';
-  userIndicator.title = 'Current user';
+  userIndicator.className = 'taskbar_user-indicator';
   userIndicator.textContent = '⏳ Loading...'; // Placeholder
 
   // Add to DOM first

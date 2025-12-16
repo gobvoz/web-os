@@ -1,6 +1,6 @@
 {
   "id": "app-manager",
-  "name": "AppManager",
+  "name": "App Manager",
   "version": "1.0.0",
   "description": "Browse and launch applications",
   "icon": "app-manager.svg",

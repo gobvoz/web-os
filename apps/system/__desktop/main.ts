@@ -1,3 +1,5 @@
+import './style.css';
+
 interface AppInfo {
   id: string;
   name: string;
@@ -20,17 +22,6 @@ export default function Desktop(api: {
   const container = document.createElement('div');
   container.id = 'desktop';
   container.className = 'desktop';
-  container.style.width = '100%';
-  container.style.height = '100%';
-  container.style.position = 'absolute';
-  container.style.zIndex = '0';
-  container.style.top = '0';
-  container.style.left = '0';
-  container.style.background = '#2c3e50';
-  container.style.backgroundImage = "url('bg.png')";
-  container.style.backgroundRepeat = 'no-repeat';
-  container.style.backgroundSize = 'auto';
-  container.style.backgroundPosition = 'center';
 
   document.body.appendChild(container);
 
@@ -55,7 +46,7 @@ export default function Desktop(api: {
     const maxX = container.clientWidth - 80;
     const maxY = container.clientHeight - 100;
 
-    const finalX = Math.max(0, Math.min(snappedX, maxX));
+    const finalX = Math.max(0, Math.min(snappedX, maxX)) + 10;
     const finalY = Math.max(0, Math.min(snappedY, maxY));
 
     return { x: finalX, y: finalY };
@@ -66,19 +57,8 @@ export default function Desktop(api: {
     if (gridOverlay) return;
 
     gridOverlay = document.createElement('div');
-    gridOverlay.style.position = 'absolute';
-    gridOverlay.style.top = '0';
-    gridOverlay.style.left = '0';
-    gridOverlay.style.width = '100%';
-    gridOverlay.style.height = '100%';
-    gridOverlay.style.pointerEvents = 'none';
-    gridOverlay.style.backgroundImage = `
-      linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)
-    `;
+    gridOverlay.className = 'grid-overlay';
     gridOverlay.style.backgroundSize = `${GRID_SIZE}px ${GRID_SIZE}px`;
-    gridOverlay.style.zIndex = '1';
-
     container.appendChild(gridOverlay);
   }
 
@@ -93,26 +73,14 @@ export default function Desktop(api: {
     const icon = document.createElement('div');
     icon.className = 'desktop-icon';
     icon.dataset.appId = app.id;
-    icon.style.position = 'absolute';
     icon.style.left = `${position.x}px`;
     icon.style.top = `${position.y}px`;
-    icon.style.width = '80px';
-    icon.style.display = 'flex';
-    icon.style.flexDirection = 'column';
-    icon.style.alignItems = 'center';
-    icon.style.cursor = 'pointer';
-    icon.style.userSelect = 'none';
-    icon.style.padding = '8px';
-    icon.style.borderRadius = '4px';
     icon.title = app.description || app.name;
 
     // Icon image
     const img = document.createElement('img');
+    img.className = '.desktop-icon__img';
     img.src = app.icon || '/icons/default.svg';
-    img.style.width = '48px';
-    img.style.height = '48px';
-    img.style.marginBottom = '4px';
-    img.style.pointerEvents = 'none';
 
     // Fallback to default icon if image fails to load
     img.onerror = () => {
@@ -123,14 +91,8 @@ export default function Desktop(api: {
 
     // Label
     const label = document.createElement('div');
+    label.className = 'desktop-icon__label';
     label.textContent = app.name;
-    label.style.color = 'white';
-    label.style.fontSize = '12px';
-    label.style.textAlign = 'center';
-    label.style.textShadow = '1px 1px 2px rgba(0,0,0,0.8)';
-    label.style.wordWrap = 'break-word';
-    label.style.maxWidth = '80px';
-    label.style.pointerEvents = 'none';
 
     icon.appendChild(img);
     icon.appendChild(label);
@@ -147,9 +109,6 @@ export default function Desktop(api: {
       const rect = icon.getBoundingClientRect();
       dragOffset.x = e.clientX - rect.left;
       dragOffset.y = e.clientY - rect.top;
-      icon.style.opacity = '0.7';
-      icon.style.zIndex = '10'; // Bring to front
-      if (GRID_ENABLED) showGrid();
       e.preventDefault();
     });
 
@@ -159,20 +118,10 @@ export default function Desktop(api: {
       showContextMenu(e.clientX, e.clientY, app);
     });
 
-    // Hover effect
-    icon.addEventListener('mouseenter', () => {
-      icon.style.background = 'rgba(255, 255, 255, 0.1)';
-    });
-
-    icon.addEventListener('mouseleave', () => {
-      if (draggedIcon !== icon) {
-        icon.style.background = 'transparent';
-      }
-    });
-
     return icon;
   }
 
+  // TODO need to create context menu service. Remove this code later
   // Context menu
   function showContextMenu(x: number, y: number, app: AppInfo) {
     // Remove existing menu
@@ -237,6 +186,10 @@ export default function Desktop(api: {
   document.addEventListener('mousemove', (e: MouseEvent) => {
     if (!draggedIcon) return;
 
+    if (GRID_ENABLED) showGrid();
+
+    draggedIcon.classList.add('desktop-icon--dragging');
+
     const x = e.clientX - dragOffset.x;
     const y = e.clientY - dragOffset.y;
 
@@ -252,9 +205,7 @@ export default function Desktop(api: {
   document.addEventListener('mouseup', () => {
     if (!draggedIcon) return;
 
-    draggedIcon.style.opacity = '1';
-    draggedIcon.style.background = 'transparent';
-    draggedIcon.style.zIndex = '';
+    draggedIcon.classList.remove('desktop-icon--dragging');
 
     // Hide grid overlay
     hideGrid();
