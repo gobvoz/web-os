@@ -100,6 +100,42 @@ export default function Taskbar(api: any) {
     render();
   });
 
+  // React to pin/unpin updates from kernel so Taskbar updates live
+  if (typeof api.ipc.systemOn === 'function') {
+    api.ipc.systemOn('kernel:taskbar:app-pinned', (payload: { appId: string }) => {
+      const { appId } = payload;
+      const app = allApps.find(a => a.id === appId);
+      if (app && !items.has(appId)) {
+        items.set(appId, {
+          appId: app.id,
+          appName: app.name,
+          icon: app.icon || '/icons/default.svg',
+          windows: [],
+          pinned: true,
+          lastFocusedWindowIndex: 0,
+        });
+        render();
+      } else if (items.has(appId)) {
+        const it = items.get(appId)!;
+        it.pinned = true;
+        render();
+      }
+    });
+
+    api.ipc.systemOn('kernel:taskbar:app-unpinned', (payload: { appId: string }) => {
+      const { appId } = payload;
+      const item = items.get(appId);
+      if (!item) return;
+
+      item.pinned = false;
+      // Remove from taskbar if no windows
+      if (!item.pinned && item.windows.length === 0) {
+        items.delete(appId);
+      }
+      render();
+    });
+  }
+
   api.ipc.send('app:get-installed-apps', {});
 
   // Listen for window creation

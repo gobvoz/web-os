@@ -1,0 +1,13 @@
+.file-item {
+  cursor: default;
+  user-select: none;
+  padding: 2px 30px 2px 5px;
+  flex: 0 0 auto;
+  min-width: 200px;
+}
+.file-item:hover {
+  background-color: #404040;
+}
+.file-item:active {
+  background-color: #333333;
+}

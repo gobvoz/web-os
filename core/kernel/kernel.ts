@@ -227,12 +227,19 @@ export class Kernel {
     });
 
     // App pin/unpin request - only kernel can modify user settings
-    events.on('kernel:app:set-pinned', async ({ appId, pinned }) => {
+    events.on('kernel:app:set-taskbar-pinned', async ({ appId, pinned }) => {
       if (typeof appId !== 'string' || typeof pinned !== 'boolean') {
-        console.warn('[Kernel] Invalid app:set-pinned request:', { appId, pinned });
+        console.warn('[Kernel] Invalid app:set-taskbar-pinned request:', { appId, pinned });
         return;
       }
       await taskbarSettings.setPinned(appId, pinned);
+
+      // Notify listeners (Taskbar, AppManager, etc.) about change
+      if (pinned) {
+        events.emit('kernel:taskbar:app-pinned', { appId }, 'kernel');
+      } else {
+        events.emit('kernel:taskbar:app-unpinned', { appId }, 'kernel');
+      }
     });
 
     // Get pinned apps for taskbar

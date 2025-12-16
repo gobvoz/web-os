@@ -87,7 +87,6 @@ export default function AppManager(api: {
     card.style.flexDirection = 'column';
     card.style.alignItems = 'center';
     card.style.padding = '15px';
-    card.style.cursor = 'pointer';
     card.style.borderRadius = '8px';
     card.style.transition = 'background 0.2s';
     card.style.position = 'relative';
@@ -173,7 +172,7 @@ export default function AppManager(api: {
     };
 
     // Left click - launch app
-    card.onclick = () => {
+    card.ondblclick = () => {
       api.ipc.send('kernel:app:launch', { appId: app.id });
     };
 
@@ -221,11 +220,8 @@ export default function AppManager(api: {
       {
         label: isPinned ? 'Unpin from Taskbar' : 'Pin to Taskbar',
         action: () => {
-          if (isPinned) {
-            api.ipc.send('kernel:taskbar:unpin-app', { appId: app.id });
-          } else {
-            api.ipc.send('kernel:taskbar:pin-app', { appId: app.id });
-          }
+          // Use the kernel RPC for changing pinned state (single channel)
+          api.ipc.send('kernel:app:set-taskbar-pinned', { appId: app.id, pinned: !isPinned });
         },
       },
       {

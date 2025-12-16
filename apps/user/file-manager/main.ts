@@ -1,3 +1,5 @@
+import './style.css';
+
 export default async function (api: any) {
   // ------------------------------
   // UI component setup
@@ -154,7 +156,6 @@ export default async function (api: any) {
     for (const child of children) {
       const div = document.createElement('div');
       div.textContent = child.name;
-      div.style.cursor = 'pointer';
       div.style.paddingLeft = `${level * 16}px`;
       div.style.userSelect = 'none';
       div.style.paddingTop = '2px';
@@ -195,11 +196,9 @@ export default async function (api: any) {
     for (const child of children) {
       const div = document.createElement('div');
       div.textContent = child.name + (child.type === 'dir' ? '/' : '');
-      div.style.cursor = 'pointer';
-      div.style.padding = '2px 30px 2px 5px';
-      div.style.flex = '0 0 auto';
+      div.className = 'file-item';
 
-      div.onclick = () => {
+      div.ondblclick = () => {
         if (child.type === 'dir') navigate(child.path);
         else api.ipc.send('open-file', { path: child.path }, 'app:file-manager');
       };
