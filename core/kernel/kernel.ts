@@ -157,8 +157,33 @@ export class Kernel {
   private async initAppRegistry() {
     const events = await this.getService<EventBus>('events');
     const runtime = await this.getService<AppRuntimeService>('appRuntime');
+
     const registry = new AppRegistry(this, events, runtime);
     await registry.init();
+    // Register AppRegistry so other kernel components and middleware can query manifests
+    this.services.registerInstance('appRegistry', registry);
+
+    // Wire EventBus with AppRegistry resolver and AuditLogger so EventBus can enforce manifests
+    const audit = await this.getService<AuditLogger>('auditLogger');
+    // Resolver: accept either manifest id (e.g. 'text-editor') or a runtime PID string (e.g. '4')
+    const processes = await this.getService<ProcessManager>('processes');
+    events.setAppResolver((id: string) => {
+      // try manifest id first
+      const byId = registry.getAppById(id);
+      if (byId) return byId;
+
+      // if id is numeric, try to resolve as PID -> find process -> map to appId -> get manifest
+      const pid = Number(id);
+      if (!Number.isNaN(pid) && processes && typeof processes.list === 'function') {
+        const proc = processes.list().find((p: any) => p.pid === pid);
+        if (proc && proc.appId) {
+          return registry.getAppById(proc.appId);
+        }
+      }
+
+      return undefined;
+    });
+    events.setAuditLogger(audit);
   }
 
   private async initWindowRenderer() {

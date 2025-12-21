@@ -9,7 +9,7 @@
   "extensions": [".txt", ".md", ".json"],
   "permissions": {
     "vfs": {
-      "read": ["/home/**", "/tmp/**"],
+      "read": ["/**"],
       "write": ["/home/**", "/tmp/**"],
       "delete": ["/home/**", "/tmp/**"]
     }

@@ -1,74 +1,37 @@
-export type EventPayload = any;
-
-export interface EventContext {
-  channel: string;
-  sender?: string;
-  timestamp: number;
-}
-
-export type EventHandler = (payload: EventPayload, ctx: EventContext) => void | Promise<void>;
-
-export type Middleware = (
-  payload: EventPayload,
-  ctx: EventContext,
-  next: () => Promise<void>,
-) => void | Promise<void>;
+import { AuditLogger } from '@core/security/audit-logger';
+import { EventContext, EventHandler, EventPayload, Middleware } from './types/event-bus.type';
+import { createChannelAllowed } from './middlewares/channel-allowed.middleware';
+import { logKernelChannel } from './middlewares/log-kernel-channel.middleware';
+import { whiteListKernel } from './middlewares/white-list-kernel.middleware';
+import { whiteListVfs } from './middlewares/white-list-vfs.middleware';
 
 export class EventBus {
   private handlers = new Map<string, Set<EventHandler>>();
   private middlewares: Middleware[] = [];
 
+  // Optional resolver and audit logger - can be set by kernel after AppRegistry is initialized
+  private appResolver?: (id: string) => any;
+  private auditLogger?: AuditLogger;
+
   constructor() {
-    // logging system events middleware
-    this.use(async (payload, ctx, next) => {
-      if (ctx.channel.startsWith('kernel:')) {
-        console.log(`[KernelEvent] ${ctx.channel}`, payload);
-      }
+    this.use(
+      createChannelAllowed(
+        () => this.appResolver,
+        () => this.auditLogger,
+      ),
+    );
+    this.use(whiteListKernel);
+    this.use(logKernelChannel);
+    this.use(whiteListVfs);
+  }
 
-      await next();
-    });
+  // Allow kernel to provide a resolver once AppRegistry is ready
+  setAppResolver(resolver: (id: string) => any) {
+    this.appResolver = resolver;
+  }
 
-    // Sandbox: prevent apps from accessing kernel channels (except whitelisted)
-    const whitelistedKernelChannels = [
-      'kernel:taskbar:get-pinned-apps',
-      'kernel:app:set-pinned',
-      'kernel:process:kill',
-      'kernel:process:list',
-      'kernel:app:launch',
-      'kernel:get-current-user',
-    ];
-
-    this.use(async (payload, ctx, next) => {
-      if (ctx.sender?.startsWith('app:')) {
-        // Check kernel channels
-        if (ctx.channel.startsWith('kernel:')) {
-          if (!whitelistedKernelChannels.includes(ctx.channel)) {
-            console.warn(`App attempted to access restricted kernel channel: ${ctx.channel}`);
-            return;
-          }
-        }
-
-        // Check VFS channels - only specific operations allowed
-        if (ctx.channel.startsWith('vfs:')) {
-          const allowedVfsChannels = [
-            'vfs:stat',
-            'vfs:readdir',
-            'vfs:readfile',
-            'vfs:writefile',
-            'vfs:mkdir',
-            'vfs:remove',
-            'vfs:rename',
-            'vfs:copy',
-          ];
-          if (!allowedVfsChannels.includes(ctx.channel)) {
-            console.warn(`App attempted to access restricted VFS channel: ${ctx.channel}`);
-            return;
-          }
-        }
-      }
-
-      await next();
-    });
+  setAuditLogger(audit: AuditLogger) {
+    this.auditLogger = audit;
   }
 
   on(channel: string, handler: EventHandler) {
