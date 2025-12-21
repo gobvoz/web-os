@@ -2,8 +2,21 @@ export interface AuditLogEntry {
   timestamp: number;
   appId: string;
   appName: string;
-  // operation includes VFS ops and IPC events (ipc) to cover denied IPC/channel access
-  operation: 'read' | 'write' | 'delete' | 'stat' | 'readdir' | 'mkdir' | 'rename' | 'ipc';
+  // operation includes VFS ops, IPC events and install lifecycle events
+  operation:
+    | 'read'
+    | 'write'
+    | 'delete'
+    | 'stat'
+    | 'readdir'
+    | 'mkdir'
+    | 'rename'
+    | 'ipc'
+    | 'install'
+    | 'update'
+    | 'approve'
+    | 'reject'
+    | 'rollback';
   path: string;
   allowed: boolean;
   reason?: string; // "Permission denied", "Protected path", etc.

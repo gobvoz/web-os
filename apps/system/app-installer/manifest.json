@@ -1,0 +1,13 @@
+{
+  "id": "app-installer",
+  "name": "App Installer",
+  "version": "0.1.0",
+  "type": "system",
+  "entry": "main.ts",
+  "icon": "installer.svg",
+  "window": {
+    "title": "App Installer",
+    "width": 700,
+    "height": 520
+  }
+}

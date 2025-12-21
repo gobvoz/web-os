@@ -8,6 +8,7 @@ import { ServiceRegistry } from './service-registry';
 import { AppLoader } from '@core/app/app-loader';
 import { AppRuntimeService } from '@core/app/app-runtime.service';
 import { AppRegistry } from '@core/app/app-registry';
+import { InstallerService } from '@core/app/installer.service';
 import { WindowRenderer } from '@ui/window-renderer';
 import { Scheduler } from './scheduler';
 import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
@@ -184,6 +185,9 @@ export class Kernel {
       return undefined;
     });
     events.setAuditLogger(audit);
+    // Register Installer service now that AppRegistry and AuditLogger exist
+    const installer = new InstallerService(this, events, registry, audit);
+    this.services.registerInstance('installer', installer);
   }
 
   private async initWindowRenderer() {
@@ -469,5 +473,103 @@ export class Kernel {
         console.error('[Kernel] Failed to launch app:', error);
       }
     });
+
+    // Installer management IPC (only system apps allowed)
+    events.on(
+      'installer:list-pending',
+      async ({ responseChannel }: { responseChannel: string }, ctx) => {
+        if (!ctx.sender?.startsWith('system:')) {
+          console.warn('[Security] Non-system app attempted to list pending installs:', ctx.sender);
+          return;
+        }
+        const registry = await this.getService<AppRegistry>('appRegistry');
+        const pending = registry.listPendingInstalls();
+        events.emit(responseChannel, { pending }, 'kernel');
+      },
+    );
+
+    events.on(
+      'installer:approve',
+      async (
+        { installId, responseChannel }: { installId: string; responseChannel?: string },
+        ctx,
+      ) => {
+        if (!ctx.sender?.startsWith('system:')) {
+          console.warn('[Security] Non-system app attempted to approve install:', ctx.sender);
+          if (responseChannel) events.emit(responseChannel, { error: 'unauthorized' }, 'kernel');
+          return;
+        }
+        const installer = await this.getService<InstallerService>('installer');
+        try {
+          await installer.approveInstall(installId);
+          // Emit both global and responseChannel if provided
+          events.emit('installer:approve:done', { installId }, 'kernel');
+          if (responseChannel) events.emit(responseChannel, { ok: true, installId }, 'kernel');
+        } catch (err) {
+          console.error('[Kernel] approveInstall failed:', err);
+          events.emit('installer:approve:failed', { installId, reason: String(err) }, 'kernel');
+          if (responseChannel)
+            events.emit(responseChannel, { error: String(err), installId }, 'kernel');
+        }
+      },
+    );
+
+    events.on(
+      'installer:reject',
+      async (
+        {
+          installId,
+          reason,
+          responseChannel,
+        }: { installId: string; reason?: string; responseChannel?: string },
+        ctx,
+      ) => {
+        if (!ctx.sender?.startsWith('system:')) {
+          console.warn('[Security] Non-system app attempted to reject install:', ctx.sender);
+          if (responseChannel) events.emit(responseChannel, { error: 'unauthorized' }, 'kernel');
+          return;
+        }
+        const installer = await this.getService<InstallerService>('installer');
+        try {
+          await installer.rejectInstall(installId, reason);
+          events.emit('installer:reject:done', { installId }, 'kernel');
+          if (responseChannel) events.emit(responseChannel, { ok: true, installId }, 'kernel');
+        } catch (err) {
+          console.error('[Kernel] rejectInstall failed:', err);
+          events.emit('installer:reject:failed', { installId, reason: String(err) }, 'kernel');
+          if (responseChannel)
+            events.emit(responseChannel, { error: String(err), installId }, 'kernel');
+        }
+      },
+    );
+
+    // Install from VFS (dev flow) - allow system apps or admin users
+    events.on(
+      'installer:install-from-vfs',
+      async (
+        {
+          path,
+          source,
+          responseChannel,
+        }: { path: string; source?: 'vfs' | 'download' | 'system'; responseChannel?: string },
+        ctx,
+      ) => {
+        // Allow if system sender or current user is admin
+        if (!ctx.sender?.startsWith('system:') && !currentUser.isAdmin()) {
+          console.warn('[Security] Unauthorized installer request:', ctx.sender);
+          if (responseChannel) events.emit(responseChannel, { error: 'unauthorized' }, 'kernel');
+          return;
+        }
+
+        const installer = await this.getService<InstallerService>('installer');
+        try {
+          const res = await installer.installFromVFS(path, { source });
+          if (responseChannel) events.emit(responseChannel, { installId: res.installId }, 'kernel');
+        } catch (err) {
+          console.error('[Kernel] install-from-vfs failed:', err);
+          if (responseChannel) events.emit(responseChannel, { error: String(err) }, 'kernel');
+        }
+      },
+    );
   }
 }

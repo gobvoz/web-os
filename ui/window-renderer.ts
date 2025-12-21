@@ -3,7 +3,7 @@ import { WorkAreaService } from '@core/ui/work-area.service';
 import { compose, draggable, resizable, maximizable } from './windowing/behaviors';
 import { Stack } from './toolkit/Stack';
 import { Card } from './toolkit/Card';
-import { Button } from './toolkit/ButtonComponent';
+import { Button } from './toolkit/Button';
 import { Text } from './toolkit/Text';
 
 export interface WindowDefinition {

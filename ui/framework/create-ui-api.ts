@@ -8,7 +8,7 @@ import { Stack } from '../toolkit/Stack';
 import { Box } from '../toolkit/Box';
 import { Container } from '../toolkit/Container';
 import { Input } from '../toolkit/Input';
-import { Button } from '../toolkit/ButtonComponent';
+import { Button } from '../toolkit/Button';
 import { Text } from '../toolkit/Text';
 import { Icon } from '../toolkit/Icon';
 import { Card } from '../toolkit/Card';

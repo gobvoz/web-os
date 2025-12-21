@@ -9,29 +9,51 @@ interface AppDefinitionExtended extends AppDefinition {
   type?: 'system' | 'user';
   system?: boolean;
   extensions?: string[];
+
+  // Authority metadata managed by AppRegistry
+  manifestHash?: string;
+  source?: 'download' | 'vfs' | 'system';
+  trusted?: boolean;
+  installedAt?: number; // epoch ms
+  pendingApproval?: boolean;
+}
+
+interface InstallRecord {
+  id: string; // install job id
+  appId: string;
+  source: 'download' | 'vfs' | 'system';
+  manifest: AppDefinition;
+  manifestHash: string;
+  signature?: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'done' | 'failed';
+  createdAt: number;
+  updatedAt: number;
+  reason?: string;
 }
 
 // System apps that boot automatically
 const systemApps = [
   { id: 'desktop', type: 'system' as const },
   { id: 'taskbar', type: 'system' as const },
+  { id: 'app-installer', type: 'system' as const },
+  { id: 'app-manager', type: 'system' as const },
+  { id: 'audit-viewer', type: 'system' as const },
+  { id: 'terminal', type: 'system' as const },
 ];
 
 // Default user and system apps available in the system
 const defaultAppsList = [
-  { id: 'app-manager', type: 'system' as const },
-  { id: 'audit-viewer', type: 'system' as const },
   { id: 'text-editor', type: 'user' as const },
   { id: 'calculator', type: 'user' as const },
   { id: 'counter', type: 'user' as const },
   { id: 'clock', type: 'user' as const },
   { id: 'file-manager', type: 'user' as const },
-  { id: 'terminal', type: 'user' as const },
   { id: 'security-test', type: 'user' as const },
 ];
 
 export class AppRegistry {
   private apps: AppDefinitionExtended[] = [];
+  private installs: InstallRecord[] = [];
 
   constructor(
     private kernel: Kernel,
@@ -75,6 +97,40 @@ export class AppRegistry {
       console.error(`[AppRegistry] Failed to load manifest for ${id}:`, err);
       return null;
     }
+  }
+
+  /**
+   * Compute manifest hash (SHA-256 if available, fallback to json-based hash)
+   */
+  private async computeManifestHash(manifest: AppDefinition): Promise<string> {
+    const str = JSON.stringify(manifest);
+    // Prefer Web Crypto / Node subtle
+    try {
+      // Try to use SubtleCrypto-like API when available
+      type SubtleLike = {
+        digest(alg: string, data: ArrayBuffer | ArrayBufferView): Promise<ArrayBuffer>;
+      };
+      const maybeCrypto = globalThis as unknown as { crypto?: { subtle?: SubtleLike } };
+      const subtle = maybeCrypto.crypto?.subtle;
+      if (subtle && typeof subtle.digest === 'function') {
+        const data = new TextEncoder().encode(str);
+        const hashBuf = await subtle.digest('SHA-256', data);
+        const hashArray = Array.from(new Uint8Array(hashBuf));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch {
+      // fallthrough to fallback
+    }
+
+    // Fallback: simple non-cryptographic hash for environments without subtle
+    let h = 0;
+    for (let i = 0; i < str.length; i++) {
+      // tslint:disable-next-line: no-bitwise
+      h = (h << 5) - h + str.charCodeAt(i);
+      // tslint:disable-next-line: no-bitwise
+      h |= 0;
+    }
+    return `fallback-${(h >>> 0).toString(16)}`;
   }
 
   async init() {
@@ -149,6 +205,126 @@ export class AppRegistry {
   }
 
   // --------------------------
+  // Registry / Installer APIs
+  // --------------------------
+
+  /**
+   * Persist current app registry to VFS
+   */
+  private async saveRegistryToVfs(): Promise<void> {
+    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(this.apps, null, 2));
+  }
+
+  private async saveInstallsToVfs(): Promise<void> {
+    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    await vfs.writeFile('/system/config/install-jobs.json', JSON.stringify(this.installs, null, 2));
+  }
+
+  /**
+   * Install package (creates install job). Does not apply manifest until approved.
+   */
+  async installPackage(opts: {
+    appId: string;
+    source: 'download' | 'vfs' | 'system';
+    manifest: AppDefinition;
+    signature?: string | null;
+  }): Promise<{ installId: string }> {
+    const { appId, source, manifest, signature = null } = opts;
+    const manifestHash = await this.computeManifestHash(manifest);
+    const now = Date.now();
+    const installId = `${appId}-${now}`;
+
+    const record: InstallRecord = {
+      id: installId,
+      appId,
+      source,
+      manifest,
+      manifestHash,
+      signature,
+      status: 'pending',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    // Detect simple permission expansion: compare permissions JSON
+    const existing = this.apps.find(a => a.id === appId);
+    if (existing) {
+      const oldPerm = JSON.stringify(existing.permissions || {});
+      const newPerm = JSON.stringify(manifest.permissions || {});
+      if (oldPerm !== newPerm) {
+        // mark pendingApproval on existing record when job processed
+        record.status = 'pending';
+      }
+    }
+
+    this.installs.push(record);
+    await this.saveInstallsToVfs();
+
+    // Emit installer pending event
+    this.events.emit('installer:pending', { installId, appId, source }, 'kernel');
+
+    return { installId };
+  }
+
+  listPendingInstalls(): InstallRecord[] {
+    return this.installs.filter(i => i.status === 'pending');
+  }
+
+  async approveInstall(installId: string): Promise<void> {
+    const rec = this.installs.find(i => i.id === installId);
+    if (!rec) throw new Error('install not found');
+    rec.status = 'approved';
+    rec.updatedAt = Date.now();
+
+    // Apply manifest to registry
+    const appIndex = this.apps.findIndex(a => a.id === rec.appId);
+    const meta: AppDefinitionExtended = {
+      ...(rec.manifest as AppDefinitionExtended),
+      manifestHash: rec.manifestHash,
+      source: rec.source,
+      trusted: true,
+      installedAt: Date.now(),
+      pendingApproval: false,
+    };
+
+    if (appIndex >= 0) {
+      this.apps[appIndex] = { ...this.apps[appIndex], ...meta };
+    } else {
+      this.resolveIconPath(meta);
+      this.apps.push(meta);
+    }
+
+    await this.saveRegistryToVfs();
+
+    rec.status = 'done';
+    rec.updatedAt = Date.now();
+    await this.saveInstallsToVfs();
+
+    this.events.emit('installer:approved', { installId, appId: rec.appId }, 'kernel');
+    this.events.emit('installer:done', { installId, appId: rec.appId }, 'kernel');
+  }
+
+  async rejectInstall(installId: string, reason?: string): Promise<void> {
+    const rec = this.installs.find(i => i.id === installId);
+    if (!rec) throw new Error('install not found');
+    rec.status = 'rejected';
+    rec.reason = reason;
+    rec.updatedAt = Date.now();
+    await this.saveInstallsToVfs();
+
+    this.events.emit('installer:rejected', { installId, appId: rec.appId, reason }, 'kernel');
+  }
+
+  /**
+   * Return manifest + metadata from registry (authoritative). Does not read disk.
+   */
+  getManifest(appId: string, _opts?: { forceReload?: boolean }): AppDefinitionExtended | undefined {
+    // forceReload intentionally ignored — registry is authoritative
+    return this.apps.find(a => a.id === appId);
+  }
+
+  // --------------------------
   // Open file with appropriate app
   // --------------------------
   private async openFile({ path }: { path: string }) {
@@ -167,7 +343,15 @@ export class AppRegistry {
     await this.runtime.startApp(app, { path });
   }
 
-  private async startApp({ id, appId, payload }: { id?: string; appId?: string; payload?: any }) {
+  private async startApp({
+    id,
+    appId,
+    payload,
+  }: {
+    id?: string;
+    appId?: string;
+    payload?: unknown;
+  }) {
     const actualId = id || appId;
     const app = this.apps.find(a => a.id === actualId);
 

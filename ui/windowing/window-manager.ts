@@ -1,7 +1,7 @@
 // TODO: deprecated, remove in future
 import { Component } from '@ui/framework/component';
 import { setEvent } from '@ui/framework/dom';
-import { Button } from '@ui/toolkit/ButtonComponent';
+import { Button } from '@ui/toolkit/Button';
 
 interface WindowProps {
   title: string;

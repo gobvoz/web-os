@@ -6,7 +6,7 @@
   "author": "System",
   "icon": "terminal.svg",
   "entry": "main.ts",
-  "system": false,
+  "system": true,
   "permissions": {
     "vfs": {
       "read": ["/**"],

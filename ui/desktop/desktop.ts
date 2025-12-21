@@ -1,5 +1,5 @@
 import { WindowManager, WindowComponent } from '@ui/windowing/window-manager';
-import { Button } from '@ui/toolkit/ButtonComponent';
+import { Button } from '@ui/toolkit/Button';
 import { Panel } from '@ui/toolkit/panel';
 import { HtmlWrapper } from '@ui/framework/html-wrapper';
 

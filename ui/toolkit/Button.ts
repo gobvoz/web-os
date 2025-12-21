@@ -3,7 +3,7 @@ import { ButtonProps } from '../../sdk/types/ui-api';
 export function Button(props: ButtonProps): HTMLButtonElement {
   const {
     label,
-    variant = 'primary',
+    variant = 'secondary',
     size = 'md',
     disabled = false,
     fullWidth = false,
