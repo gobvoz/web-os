@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "system",
   "entry": "main.ts",
-  "icon": "installer.svg",
+  "icon": "app-installer.svg",
   "window": {
     "title": "App Installer",
     "width": 700,

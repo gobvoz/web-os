@@ -90,14 +90,10 @@ export default async function (api: any) {
 
     const valid = name.match(/^[a-zA-Z0-9_.\-() [\]{}]+$/);
     if (!valid) {
-      alert(
-        'Invalid file name. Only letters, numbers, spaces, ".", "_", "-" and brackets are allowed.',
-      );
       return null;
     }
 
     if (name.length > 32) {
-      alert('File name is too long (max 32 characters)');
       return null;
     }
 
@@ -302,51 +298,55 @@ export default async function (api: any) {
   // ------------------------------
   // Action bar buttons
   // ------------------------------
-  const btnNewFolder = document.createElement('button');
-  btnNewFolder.textContent = 'New Folder';
-  btnNewFolder.onclick = async () => {
-    let name = prompt('Folder name:');
-    name = sanitizeFileName(name);
-    if (!name) {
-      alert('Invalid folder name!');
-      return;
-    }
+  const btnNewFolder = api.ui.Button({
+    label: 'New Folder',
+    size: 'sm',
+    onClick: async () => {
+      const nameRaw = await api.ui.dialog.prompt('Folder name:', '');
+      const name = sanitizeFileName(nameRaw ?? '');
+      if (!name) {
+        await api.ui.dialog.alert('Invalid folder name!');
+        return;
+      }
 
-    if (!name) return;
-    const newPath = currentPath === '/' ? `/${name}` : `${currentPath}/${name}`;
-    await api.vfs.mkdir(newPath);
-    await navigate(currentPath);
-  };
+      const newPath = currentPath === '/' ? `/${name}` : `${currentPath}/${name}`;
+      await api.vfs.mkdir(newPath);
+      await navigate(currentPath);
+    },
+  });
   actionBar.appendChild(btnNewFolder);
 
-  const btnNewFile = document.createElement('button');
-  btnNewFile.textContent = 'New File';
-  btnNewFile.onclick = async () => {
-    let name = prompt('File name:');
-    name = sanitizeFileName(name);
-    if (!name) {
-      alert('Invalid file name!');
-      return;
-    }
+  const btnNewFile = api.ui.Button({
+    label: 'New File',
+    size: 'sm',
+    onClick: async () => {
+      const nameRaw = await api.ui.dialog.prompt('File name:', '');
+      const name = sanitizeFileName(nameRaw ?? '');
+      if (!name) {
+        await api.ui.dialog.alert('Invalid file name!');
+        return;
+      }
 
-    const fullPath = currentPath === '/' ? '/' + name : currentPath + '/' + name;
+      const fullPath = currentPath === '/' ? '/' + name : currentPath + '/' + name;
 
-    await api.vfs.writeFile(fullPath, '');
-    renderFileList();
-    renderTree();
-  };
+      await api.vfs.writeFile(fullPath, '');
+      renderFileList();
+      renderTree();
+    },
+  });
   actionBar.appendChild(btnNewFile);
 
   // Upload File button
-  const btnUpload = document.createElement('button');
-  btnUpload.textContent = 'Upload File';
+  const btnUpload = api.ui.Button({
+    label: 'Upload File',
+    size: 'sm',
+    onClick: () => fileInput.click(),
+  });
 
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
   fileInput.multiple = true;
   fileInput.style.display = 'none';
-
-  btnUpload.onclick = () => fileInput.click();
 
   fileInput.onchange = async (e: Event) => {
     const files = (e.target as HTMLInputElement).files;
@@ -374,23 +374,25 @@ export default async function (api: any) {
 
   actionBar.appendChild(btnUpload);
 
-  const btnSort = document.createElement('button');
-  btnSort.textContent = 'Sort A-Z';
-  btnSort.onclick = () => {
-    sortAsc = !sortAsc;
-    btnSort.textContent = sortAsc ? 'Sort A-Z' : 'Sort Z-A';
-    renderFileList();
-  };
+  const btnSort = api.ui.Button({
+    label: 'Sort A-Z',
+    size: 'sm',
+    onClick: () => {
+      sortAsc = !sortAsc;
+      btnSort.textContent = sortAsc ? 'Sort A-Z' : 'Sort Z-A';
+      renderFileList();
+    },
+  });
   actionBar.appendChild(btnSort);
 
   // ------------------------------
   // File operations
   // ------------------------------
   async function renameFile(file: any) {
-    let newName = prompt('New name:', file.name);
-    newName = sanitizeFileName(newName);
+    const newNameRaw = await api.ui.dialog.prompt('New name:', file.name);
+    const newName = sanitizeFileName(newNameRaw ?? '');
     if (!newName) {
-      alert('Invalid file name!');
+      await api.ui.dialog.alert('Invalid file name!');
       return;
     }
 
@@ -399,12 +401,14 @@ export default async function (api: any) {
       await navigate(currentPath);
     } catch (err) {
       console.error('Rename failed:', err);
-      alert('Failed to rename. See console for details.');
+      await api.ui.dialog.alert('Failed to rename. See console for details.');
     }
   }
 
   async function deleteFile(file: any) {
-    const confirmed = confirm(`Are you sure you want to delete "${file.name}"?`);
+    const confirmed = await api.ui.dialog.confirm(
+      `Are you sure you want to delete "${file.name}"?`,
+    );
     if (!confirmed) return;
 
     if (file.type === 'dir') {
@@ -417,7 +421,7 @@ export default async function (api: any) {
 
   async function showProperties(file: any) {
     const stats = await api.vfs.stat(file.path);
-    alert(
+    await api.ui.dialog.alert(
       `Name: ${stats.name}\nType: ${stats.type}\nPath: ${stats.path}\nSize: ${
         stats.size
       } bytes\nCreated: ${new Date(stats.createdAt).toLocaleString()}\nModified: ${new Date(

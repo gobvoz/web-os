@@ -19,6 +19,7 @@ import { UserManager } from '@core/user/user-manager';
 import { CurrentUserService } from '@core/user/current-user.service';
 import { AuditLogger } from '@core/security/audit-logger';
 import { NotificationService } from '@core/notifications/notification.service';
+import { DialogService } from '@core/ui/dialog.service';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -228,6 +229,12 @@ export class Kernel {
       const events = await this.getService<EventBus>('events');
       const wm = new WindowManagerService(events);
       return wm;
+    });
+
+    // Dialog service (UI modals)
+    this.services.registerFactory('dialogs', async () => {
+      const events = await this.getService<EventBus>('events');
+      return new DialogService(events);
     });
   }
 

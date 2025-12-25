@@ -40,13 +40,17 @@ export default async function (api: any, payload?: { path?: string }) {
   root.appendChild(toolbar);
 
   // Save button
-  const btnSave = document.createElement('button');
-  btnSave.textContent = 'Save';
+  const btnSave = api.ui.Button({
+    label: 'Save',
+    size: 'sm',
+  });
   toolbar.appendChild(btnSave);
 
   // Save As button
-  const btnSaveAs = document.createElement('button');
-  btnSaveAs.textContent = 'Save As';
+  const btnSaveAs = api.ui.Button({
+    label: 'Save As',
+    size: 'sm',
+  });
   toolbar.appendChild(btnSaveAs);
 
   // Editor panel

@@ -1,10 +1,13 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { DialogRequest } from '@core/ui/dialog.service';
+import { NotificationItem } from '@core/notifications/notification.service';
 import { WorkAreaService } from '@core/ui/work-area.service';
 import { compose, draggable, resizable, maximizable } from './windowing/behaviors';
 import { Stack } from './toolkit/Stack';
 import { Card } from './toolkit/Card';
 import { Button } from './toolkit/Button';
 import { Text } from './toolkit/Text';
+import { Input } from './toolkit/Input';
 
 export interface WindowDefinition {
   id: string;
@@ -48,6 +51,9 @@ export class WindowRenderer {
     this.events.on('ui:window:focus-or-minimize', payload => this.focusOrMinimizeWindow(payload));
     // Permission warning dialog (simple Variant A implementation)
     this.events.on('ui:permission-warning', payload => this.showPermissionWarning(payload));
+    // Global dialog and notification handlers
+    this.events.on('ui:show-dialog', (payload: DialogRequest) => this.showDialog(payload));
+    this.events.on('notification:new', (item: NotificationItem) => this.showToast(item));
   }
 
   renderWindow(win: WindowDefinition) {
@@ -525,5 +531,158 @@ export class WindowRenderer {
     };
 
     window.addEventListener('keydown', onKey);
+  }
+
+  private showDialog(payload: DialogRequest) {
+    // Prevent multiple identical modals
+    const id = `system-dialog-${payload.id}`;
+    if (document.getElementById(id)) return;
+
+    const overlay = document.createElement('div');
+    overlay.id = id;
+    overlay.className = 'system-modal__overlay';
+    overlay.style.position = 'fixed';
+    overlay.style.left = '0';
+    overlay.style.top = '0';
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+    overlay.style.background = 'rgba(0,0,0,0.4)';
+    overlay.style.display = 'flex';
+    overlay.style.alignItems = 'center';
+    overlay.style.justifyContent = 'center';
+    overlay.style.zIndex = '10000';
+
+    const title = Text({ children: payload.title || 'Message', align: 'center', size: 'lg' });
+    const msg = Text({ children: payload.message || '', size: 'md' });
+
+    const actions: HTMLElement[] = [];
+
+    let onKey: ((e: KeyboardEvent) => void) | undefined;
+
+    const close = (value: any) => {
+      try {
+        this.events.emit(payload.responseChannel, value, 'ui');
+      } catch {}
+      overlay.remove();
+      if (onKey) {
+        try {
+          window.removeEventListener('keydown', onKey);
+        } catch {}
+      }
+    };
+
+    if (payload.type === 'alert') {
+      const ok = Button({ label: 'OK', variant: 'primary', onClick: () => close(true) });
+      actions.push(ok);
+    } else if (payload.type === 'confirm') {
+      const cancel = Button({ label: 'Cancel', variant: 'secondary', onClick: () => close(false) });
+      const ok = Button({ label: 'OK', variant: 'primary', onClick: () => close(true) });
+      actions.push(cancel, ok);
+    } else if (payload.type === 'prompt') {
+      const input = Input({
+        type: 'text',
+        value: payload.defaultValue ?? '',
+      });
+
+      const cancel = Button({ label: 'Cancel', variant: 'secondary', onClick: () => close(null) });
+      const ok = Button({ label: 'OK', variant: 'primary', onClick: () => close(input.value) });
+      actions.push(cancel, ok);
+
+      const body = Stack({
+        gap: 'sm',
+        children: [
+          title,
+          msg,
+          input,
+          Stack({ direction: 'horizontal', gap: 'md', children: actions }),
+        ],
+      });
+      const card = Card({ padding: 'md', width: 420, children: body });
+      overlay.appendChild(card);
+
+      onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Enter') ok.click();
+        if (e.key === 'Escape') cancel.click();
+      };
+      window.addEventListener('keydown', onKey);
+      this.root.appendChild(overlay);
+      (input as HTMLInputElement).focus();
+      return;
+    }
+
+    const body = Stack({
+      gap: 'md',
+      children: [
+        title,
+        msg,
+        Stack({ direction: 'horizontal', gap: 'md', justify: 'center', children: actions }),
+      ],
+    });
+    const card = Card({ padding: 'md', width: 380, children: body });
+    overlay.appendChild(card);
+
+    onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close(payload.type === 'confirm' ? false : null);
+      if (e.key === 'Enter') close(payload.type === 'confirm' ? true : null);
+    };
+
+    window.addEventListener('keydown', onKey);
+    this.root.appendChild(overlay);
+  }
+
+  private showToast(item: NotificationItem) {
+    let container = document.getElementById('system-toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'system-toast-container';
+      container.style.position = 'fixed';
+      container.style.right = '16px';
+      container.style.bottom = '16px';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column-reverse';
+      container.style.gap = '8px';
+      container.style.zIndex = '9999';
+      this.root.appendChild(container);
+    }
+
+    const el = document.createElement('div');
+    el.className = `system-toast system-toast--${item.level}`;
+    el.style.minWidth = '220px';
+    el.style.maxWidth = '320px';
+    el.style.padding = '10px 12px';
+    el.style.borderRadius = '6px';
+    el.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
+    el.style.background =
+      item.level === 'error'
+        ? '#6b0000'
+        : item.level === 'warn'
+          ? '#5a3d00'
+          : item.level === 'success'
+            ? '#0a5f2c'
+            : '#222';
+    el.style.color = '#fff';
+
+    const title = document.createElement('div');
+    title.style.fontWeight = '700';
+    title.style.marginBottom = '4px';
+    title.textContent = item.title;
+
+    const msg = document.createElement('div');
+    msg.style.fontSize = '13px';
+    msg.textContent = item.message;
+
+    el.appendChild(title);
+    el.appendChild(msg);
+
+    container.appendChild(el);
+
+    // Auto-dismiss
+    const timeout = 4500;
+    const id = window.setTimeout(() => {
+      try {
+        el.remove();
+      } catch {}
+      clearTimeout(id);
+    }, timeout);
   }
 }

@@ -21,6 +21,50 @@ export async function createSandbox(
   const shell = await kernel.getService<ShellService>('shell');
   const auditLogger = await kernel.getService<AuditLogger>('auditLogger');
 
+  // Install global overrides for native dialogs once (routes to system DialogService)
+  if (!(globalThis as any).__webos_dialogs_overridden) {
+    try {
+      const dialogs = await kernel.getService<any>('dialogs');
+      (globalThis as any).__webos_original_alert = (globalThis as any).alert;
+      (globalThis as any).__webos_original_confirm = (globalThis as any).confirm;
+      (globalThis as any).__webos_original_prompt = (globalThis as any).prompt;
+
+      (globalThis as any).alert = (msg?: any) => {
+        try {
+          void dialogs.showAlert(String(msg ?? ''));
+        } catch {
+          try {
+            (globalThis as any).__webos_original_alert?.(msg);
+          } catch {}
+        }
+      };
+
+      (globalThis as any).confirm = (msg?: any) => {
+        try {
+          // Route to system confirm (non-blocking). Do NOT call native confirm.
+          void dialogs.showConfirm(String(msg ?? ''));
+        } catch {
+          /* ignore */
+        }
+        return false;
+      };
+
+      (globalThis as any).prompt = (msg?: any, defaultValue?: any) => {
+        try {
+          // Route to system prompt (non-blocking). Do NOT call native prompt.
+          void dialogs.showPrompt(String(msg ?? ''), defaultValue ?? null);
+        } catch {
+          /* ignore */
+        }
+        return null;
+      };
+
+      (globalThis as any).__webos_dialogs_overridden = true;
+    } catch {
+      // best-effort; if dialogs service not available, skip override
+    }
+  }
+
   // Create permission checker for this app
   const permissionChecker = appDef ? new PermissionChecker(appDef) : null;
   const isManifestPath = (p: string) => /^\/apps\/[a-z]+\/[a-z0-9-]+\/manifest\.json$/.test(p);
@@ -74,6 +118,22 @@ export async function createSandbox(
 
       updateWindowContent: (id: string, content: HTMLElement) => {
         events.emit('ui:window:update', { id, content }, 'sandbox');
+      },
+      dialog: {
+        alert: async (message: string, title?: string) => {
+          const dialogs = await kernel.getService<any>('dialogs');
+          await dialogs.showAlert(String(message), title);
+        },
+        confirm: async (message: string, title?: string) => {
+          const dialogs = await kernel.getService<any>('dialogs');
+          const res = await dialogs.showConfirm(String(message), title);
+          return Boolean(res);
+        },
+        prompt: async (message: string, defaultValue?: string | null, title?: string) => {
+          const dialogs = await kernel.getService<any>('dialogs');
+          const res = await dialogs.showPrompt(String(message), defaultValue ?? null, title);
+          return typeof res === 'string' ? res : null;
+        },
       },
     },
     scheduler: {
