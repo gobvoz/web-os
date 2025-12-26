@@ -632,55 +632,61 @@ export class WindowRenderer {
 
   private showToast(item: NotificationItem) {
     let container = document.getElementById('system-toast-container');
+
     if (!container) {
       container = document.createElement('div');
       container.id = 'system-toast-container';
-      container.style.position = 'fixed';
-      container.style.right = '16px';
-      container.style.bottom = '16px';
-      container.style.display = 'flex';
-      container.style.flexDirection = 'column-reverse';
-      container.style.gap = '8px';
-      container.style.zIndex = '9999';
+      container.className = 'ui-toast-container';
       this.root.appendChild(container);
     }
 
+    const toastContainer = document.createElement('div');
+    toastContainer.className = 'ui-toast';
+
     const el = document.createElement('div');
-    el.className = `system-toast system-toast--${item.level}`;
-    el.style.minWidth = '220px';
-    el.style.maxWidth = '320px';
-    el.style.padding = '10px 12px';
-    el.style.borderRadius = '6px';
-    el.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
-    el.style.background =
-      item.level === 'error'
-        ? '#6b0000'
-        : item.level === 'warn'
-          ? '#5a3d00'
-          : item.level === 'success'
-            ? '#0a5f2c'
-            : '#222';
-    el.style.color = '#fff';
+    const levelClass = item.level === 'warn' ? 'warning' : item.level;
+    el.className = `ui-notify ui-notify--${levelClass}`;
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+
+    const bar = document.createElement('div');
+    bar.className = 'ui-notify__bar';
+    el.appendChild(bar);
+
+    const content = document.createElement('div');
+    content.className = 'ui-notify__content';
 
     const title = document.createElement('div');
-    title.style.fontWeight = '700';
-    title.style.marginBottom = '4px';
+    title.className = 'ui-notify__title';
     title.textContent = item.title;
 
     const msg = document.createElement('div');
-    msg.style.fontSize = '13px';
+    msg.className = 'ui-notify__desc';
     msg.textContent = item.message;
 
-    el.appendChild(title);
-    el.appendChild(msg);
+    content.appendChild(title);
+    content.appendChild(msg);
+    el.appendChild(content);
 
-    container.appendChild(el);
+    container.appendChild(toastContainer);
+    toastContainer.appendChild(el);
 
     // Auto-dismiss
-    const timeout = 4500;
+    const timeout = 8_000;
+
+    const showAnimationId = window.setTimeout(() => {
+      el.classList.add('ui-notify--show');
+      clearTimeout(showAnimationId);
+    }, 0);
+
+    const hideAnimationId = window.setTimeout(() => {
+      el.classList.remove('ui-notify--show');
+      clearTimeout(hideAnimationId);
+    }, timeout - 600);
+
     const id = window.setTimeout(() => {
       try {
-        el.remove();
+        toastContainer.remove();
       } catch {}
       clearTimeout(id);
     }, timeout);
