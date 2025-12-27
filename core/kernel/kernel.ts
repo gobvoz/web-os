@@ -20,12 +20,52 @@ import { CurrentUserService } from '@core/user/current-user.service';
 import { AuditLogger } from '@core/security/audit-logger';
 import { NotificationService } from '@core/notifications/notification.service';
 import { DialogService } from '@core/ui/dialog.service';
+import { BootstrapLogger } from '@core/logging/bootstrap-logger';
+import { Logger } from '@core/logging/logger';
 
 export class Kernel {
   public services: ServiceRegistry;
 
   constructor() {
     this.services = new ServiceRegistry();
+    // Create bootstrap logger as early as possible so we can show messages
+    // during kernel initialization (before UI is ready).
+    try {
+      const bootstrap = new BootstrapLogger();
+      this.services.registerInstance('bootstrapLogger', bootstrap);
+
+      // Patch console to route through bootstrap logger while preserving originals
+      const origLog = console.log.bind(console);
+      const origWarn = console.warn.bind(console);
+      const origError = console.error.bind(console);
+
+      console.log = (...args: any[]) => {
+        try {
+          bootstrap.log('info', ...args);
+        } catch {}
+        origLog(...args);
+      };
+      console.warn = (...args: any[]) => {
+        try {
+          bootstrap.log('warn', ...args);
+        } catch {}
+        origWarn(...args);
+      };
+      console.error = (...args: any[]) => {
+        try {
+          bootstrap.log('error', ...args);
+        } catch {}
+        origError(...args);
+      };
+
+      // Create main Logger and register it early so other services can use it.
+      const mainLogger = new Logger(bootstrap);
+      this.services.registerInstance('logger', mainLogger);
+    } catch (e) {
+      // If DOM not available (tests/SSR), just skip bootstrap overlay but still continue
+      // eslint-disable-next-line no-console
+      console.log('[Kernel] bootstrap logger init skipped:', e);
+    }
   }
 
   async boot() {
@@ -39,6 +79,37 @@ export class Kernel {
 
     // Initialize Shell Service after VFS
     await this.initShell();
+
+    // If a bootstrap logger exists, connect typed commands to shell.execute
+    try {
+      const bootstrap = await this.getService<any>('bootstrapLogger');
+      const shell = await this.getService<any>('shell');
+      const mainLogger = await this.getService<any>('logger');
+      if (mainLogger && typeof mainLogger.setCommandHandler === 'function') {
+        mainLogger.setCommandHandler(async (line: string) => {
+          try {
+            const res = await shell.execute(line, { cwd: shell.getCwd() });
+            if (res && res.stdout) mainLogger.info(res.stdout);
+            if (res && res.stderr) mainLogger.error(res.stderr);
+          } catch (err) {
+            mainLogger.error(String(err));
+          }
+        });
+      }
+      if (bootstrap && shell && typeof bootstrap.onCommand === 'function') {
+        bootstrap.onCommand(async (cmd: string) => {
+          try {
+            const res = await shell.execute(cmd);
+            if (res && res.stdout) bootstrap.log('info', res.stdout);
+            if (res && res.stderr) bootstrap.log('error', res.stderr);
+          } catch (err) {
+            bootstrap.log('error', String(err));
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[Kernel] bootstrap-shell wiring skipped:', err);
+    }
 
     this.registerCoreServices();
 
