@@ -1,4 +1,4 @@
-import type { ShellCommand, ShellCommandOptions, ShellResult } from '../shell.service';
+import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 import type { Kernel } from '@core/kernel/kernel';
 import type { CurrentUserService } from '@core/user/current-user.service';
 

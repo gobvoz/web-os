@@ -152,55 +152,31 @@ export default function (api: any) {
 
   // Handle command
   async function handleCommand(command: string, args: string[]) {
-    // Special built-in commands
-    switch (command) {
-      case 'help':
-        showHelp();
-        return;
-
-      case 'clear':
-        outputEl.innerHTML = '';
-        return;
-
-      case 'echo':
-        addOutput(args.join(' '));
-        return;
-
-      case 'history':
-        state.history.forEach((cmd, i) => addOutput(`${i + 1}  ${cmd}`));
-        return;
-
-      case 'ps':
-        await handlePs();
-        return;
-
-      case 'kill':
-        await handleKill(args);
-        return;
-
-      case 'apps':
-        await handleApps();
-        return;
-
-      case 'cd':
-        await handleCd(args);
-        return;
-    }
-
-    // Try shell command first
+    // Always execute via central shell
     const commandLine = [command, ...args].join(' ');
     const result = await api.shell.execute(commandLine, { cwd: state.currentDir });
+
+    if (command === 'clear') {
+      outputEl.innerHTML = '';
+    }
 
     if (result.exitCode === 127) {
       // Command not found in shell, try to launch as application
       await handleAppLaunch(command, args);
     } else {
       // Show shell command output
-      if (result.stdout) {
-        addOutput(result.stdout);
-      }
-      if (result.stderr) {
-        addOutput(result.stderr, 'error');
+      if (result.stdout) addOutput(result.stdout);
+      if (result.stderr) addOutput(result.stderr, 'error');
+
+      // Update current directory from shell state (e.g., after `cd`)
+      try {
+        const cwd = api.shell.getCwd();
+        if (cwd && cwd !== state.currentDir) {
+          state.currentDir = cwd;
+          updatePrompt();
+        }
+      } catch (e) {
+        // ignore
       }
     }
   }
@@ -238,120 +214,6 @@ Navigation:
   Tab                 Autocomplete (coming soon)
     `.trim();
     addOutput(help);
-  }
-
-  async function handleCd(args: string[]) {
-    if (args.length === 0) {
-      state.currentDir = '/home/root';
-      api.shell.setCwd(state.currentDir);
-      updatePrompt();
-      return;
-    }
-
-    const targetPath = resolvePath(args[0]);
-
-    // Check if directory exists
-    try {
-      const stat = await api.vfs.stat(targetPath);
-      if (!stat) {
-        addOutput(`cd: ${targetPath}: No such file or directory`, 'error');
-        return;
-      }
-      if (stat.type !== 'dir') {
-        addOutput(`cd: not a directory: ${targetPath}`, 'error');
-        return;
-      }
-
-      // Change directory
-      state.currentDir = targetPath;
-      api.shell.setCwd(state.currentDir);
-      updatePrompt();
-    } catch (error) {
-      addOutput(`cd: ${error instanceof Error ? error.message : String(error)}`, 'error');
-    }
-  }
-
-  async function handlePs() {
-    return new Promise<void>(resolve => {
-      let handled = false;
-      const handler = (processes: any[]) => {
-        if (handled) return;
-        handled = true;
-
-        if (processes.length === 0) {
-          addOutput('No running processes');
-        } else {
-          addOutput('PID    APP ID           STATUS');
-          addOutput('---    ------           ------');
-          processes.forEach(proc => {
-            const pid = String(proc.pid).padEnd(7);
-            const appId = String(proc.appId).padEnd(16);
-            const status = proc.status;
-            addOutput(`${pid}${appId}${status}`);
-          });
-        }
-        resolve();
-      };
-
-      api.ipc.on('kernel:process:list-response', handler);
-      api.ipc.send('kernel:process:list', {});
-    });
-  }
-
-  async function handleKill(args: string[]) {
-    if (args.length === 0) {
-      addOutput('kill: missing process ID', 'error');
-      return;
-    }
-
-    const pid = parseInt(args[0], 10);
-    if (isNaN(pid)) {
-      addOutput('kill: invalid process ID', 'error');
-      return;
-    }
-
-    return new Promise<void>(resolve => {
-      let handled = false;
-      const handler = (result: any) => {
-        if (handled) return;
-        handled = true;
-
-        if (result.error) {
-          addOutput(`kill: ${result.error}`, 'error');
-        } else {
-          addOutput(`Killed process ${pid}`, 'success');
-        }
-        resolve();
-      };
-
-      api.ipc.on('kernel:process:kill-response', handler);
-      api.ipc.send('kernel:process:kill', { pid });
-    });
-  }
-
-  async function handleApps() {
-    return new Promise<void>(resolve => {
-      let handled = false;
-      const handler = (apps: any[]) => {
-        if (handled) return;
-        handled = true;
-
-        if (apps.length === 0) {
-          addOutput('No installed applications');
-        } else {
-          addOutput('APP ID           NAME');
-          addOutput('------           ----');
-          apps.forEach(app => {
-            const id = String(app.id).padEnd(16);
-            addOutput(`${id} ${app.name}`);
-          });
-        }
-        resolve();
-      };
-
-      api.ipc.on('app:installed-apps-response', handler);
-      api.ipc.send('app:get-installed-apps', {});
-    });
   }
 
   async function handleAppLaunch(appId: string, args: string[]) {

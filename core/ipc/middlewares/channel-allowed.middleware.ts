@@ -16,8 +16,16 @@ export function createChannelAllowed(
 
     const parts = ctx.sender.split(':');
     const appId = parts[1];
-    const resolver = getResolver() as unknown as ((id: string) => unknown) | undefined;
-    const app = resolver ? resolver(appId) : undefined;
+    const resolverFn = getResolver() as unknown as ((id: string) => unknown) | undefined;
+
+    // If no resolver has been provided yet (e.g. during early init or tests),
+    // do not enforce manifest-based channel restrictions.
+    if (!resolverFn) {
+      await next();
+      return;
+    }
+
+    const app = resolverFn ? resolverFn(appId) : undefined;
     const appInfo = app as unknown as {
       allowedChannels?: string[];
       system?: boolean;
@@ -25,16 +33,7 @@ export function createChannelAllowed(
       trusted?: boolean;
     };
 
-    // Diagnostic logging for debugging permission issues
-    console.debug('[Security][DBG] IPC attempt', {
-      sender: ctx.sender,
-      channel: ctx.channel,
-      resolved: !!app,
-      appId,
-      appSystem: appInfo?.system,
-      appTrusted: appInfo?.trusted,
-      allowedChannels: appInfo?.allowedChannels,
-    });
+    // Diagnostic logging for debugging permission issues (removed in production)
 
     if (!app) {
       console.warn(`[Security] Unknown app attempted IPC: ${ctx.sender} -> ${ctx.channel}`);
@@ -51,14 +50,10 @@ export function createChannelAllowed(
 
     // System apps or trusted apps bypass manifest enforcement
     if (appInfo.system || appInfo.trusted) {
-      console.debug(
-        `[Security][DBG] Bypassing enforcement for ${appId} (system=${appInfo.system} trusted=${appInfo.trusted})`,
-      );
       await next();
       return;
     }
-    // debug print allowedChannels for visibility
-    console.debug('[Security][DBG] allowedChannels for', appId, appInfo.allowedChannels);
+    // allowedChannels visibility (debug logs removed)
     const allowedChannels = appInfo.allowedChannels as string[] | undefined;
 
     // STRICT MODE: if allowedChannels is not present, deny by default

@@ -1,4 +1,4 @@
-import type { ShellCommand, ShellCommandOptions, ShellResult } from '../shell.service';
+import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 export function createLsCommand(vfs: IndexedDBVFS): ShellCommand {

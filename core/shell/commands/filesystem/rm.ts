@@ -1,16 +1,16 @@
-import type { ShellCommand, ShellCommandOptions, ShellResult } from '../shell.service';
+import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
-export function createMkdirCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createRmCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
-    name: 'mkdir',
-    description: 'Create a directory',
+    name: 'rm',
+    description: 'Remove files or directories',
 
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       if (args.length === 0) {
         return {
           stdout: '',
-          stderr: 'mkdir: missing operand',
+          stderr: 'rm: missing operand',
           exitCode: 1,
         };
       }
@@ -21,8 +21,8 @@ export function createMkdirCommand(vfs: IndexedDBVFS): ShellCommand {
         // Resolve path
         const targetPath = path.startsWith('/') ? path : `${options?.cwd}/${path}`;
 
-        // Create directory
-        await vfs.mkdir(targetPath);
+        // Remove file/directory
+        await vfs.rm(targetPath);
 
         return {
           stdout: '',
@@ -32,7 +32,7 @@ export function createMkdirCommand(vfs: IndexedDBVFS): ShellCommand {
       } catch (error) {
         return {
           stdout: '',
-          stderr: `mkdir: ${error instanceof Error ? error.message : String(error)}`,
+          stderr: `rm: ${error instanceof Error ? error.message : String(error)}`,
           exitCode: 1,
         };
       }

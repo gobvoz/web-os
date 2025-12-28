@@ -1,4 +1,4 @@
-import type { ShellCommand, ShellCommandOptions, ShellResult } from '../shell.service';
+import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 
 export function createPwdCommand(): ShellCommand {
   return {

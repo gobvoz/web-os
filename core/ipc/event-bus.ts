@@ -57,7 +57,12 @@ export class EventBus {
     };
 
     const handlers = this.handlers.get(channel);
-    if (!handlers) return;
+    if (!handlers) {
+      // No handlers registered for this channel, but still run middlewares
+      // (e.g. logging or audit middlewares should observe events).
+      await this.runMiddlewares(payload, ctx, async () => {});
+      return;
+    }
 
     for (const handler of handlers) {
       await this.runMiddlewares(payload, ctx, handler);

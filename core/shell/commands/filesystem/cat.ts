@@ -1,4 +1,4 @@
-import type { ShellCommand, ShellCommandOptions, ShellResult } from '../shell.service';
+import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 export function createCatCommand(vfs: IndexedDBVFS): ShellCommand {
@@ -8,11 +8,10 @@ export function createCatCommand(vfs: IndexedDBVFS): ShellCommand {
 
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       if (args.length === 0) {
-        return {
-          stdout: '',
-          stderr: 'cat: missing file operand',
-          exitCode: 1,
-        };
+        // If no args provided, read from stdin (supports piping / input redirection)
+        const stdin = options?.stdin ?? '';
+        const out = typeof stdin === 'string' ? stdin.replace(/\r?\n$/, '') : '';
+        return { stdout: out, stderr: '', exitCode: 0 };
       }
 
       try {
