@@ -10,6 +10,7 @@ export function createWhoamiCommand(kernel: Kernel): ShellCommand {
   return {
     name: 'whoami',
     description: 'Print the current user name',
+    help: { usage: 'whoami', examples: ['whoami'] },
 
     async execute(_args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       try {

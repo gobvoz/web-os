@@ -5,6 +5,10 @@ export function createPsCommand(kernel: Kernel): ShellCommand {
   return {
     name: 'ps',
     description: 'List running processes',
+    help: {
+      usage: 'ps',
+      examples: ['ps'],
+    },
     async execute(_args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       try {
         const events = await kernel.getService<any>('events');

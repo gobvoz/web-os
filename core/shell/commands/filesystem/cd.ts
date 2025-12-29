@@ -22,6 +22,10 @@ export function createCdCommand(shell: ShellService, vfs: IndexedDBVFS): ShellCo
   return {
     name: 'cd',
     description: 'Change current directory',
+    help: {
+      usage: 'cd [directory]',
+      examples: ['cd /', 'cd ..', 'cd /path/to/dir'],
+    },
 
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const target = args[0] || '';

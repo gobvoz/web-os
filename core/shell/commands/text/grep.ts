@@ -4,6 +4,10 @@ export function createGrepCommand(): ShellCommand {
   return {
     name: 'grep',
     description: 'Search for patterns in files',
+    help: {
+      usage: 'grep <pattern>',
+      examples: ['grep hello', 'echo hi | grep h'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const pattern = args[0];
       if (!pattern) return { stdout: '', stderr: 'grep: missing pattern', exitCode: 2 };

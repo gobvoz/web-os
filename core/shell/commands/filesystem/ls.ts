@@ -5,6 +5,11 @@ export function createLsCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
     name: 'ls',
     description: 'List directory contents',
+    help: {
+      usage: 'ls [path]',
+      options: [{ flag: '-a', description: 'Include hidden files' }],
+      examples: ['ls', 'ls /usr/bin'],
+    },
 
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       try {

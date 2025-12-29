@@ -4,6 +4,11 @@ export function createTailCommand(): ShellCommand {
   return {
     name: 'tail',
     description: 'Show last lines of a file',
+    help: {
+      usage: 'tail [-n N]',
+      options: [{ flag: '-n N', description: 'Number of lines to show (default 10)' }],
+      examples: ['tail -n 20 file.log', 'cat file | tail'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const nArgIndex = args.findIndex(a => a === '-n');
       let n = 10;

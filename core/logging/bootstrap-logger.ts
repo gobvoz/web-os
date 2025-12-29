@@ -56,7 +56,7 @@ export class BootstrapLogger {
     if (this.overlay) return;
     const style = document.createElement('style');
     style.textContent = `
-      #bootstrap-console { position:fixed; left:8px; right:8px; top:8px; bottom:8px; background:rgba(0,0,0,0.85); color:#ddd; z-index:99999; font-family: monospace; font-size:12px; display:flex; flex-direction:column; padding:8px; }
+      #bootstrap-console { position:fixed; left:8px; right:8px; top:8px; bottom:8px; background:rgba(0,0,0,0.85); color:#ddd; z-index:0; font-family: monospace; font-size:12px; display:flex; flex-direction:column; padding:8px; }
       #bootstrap-console pre { flex:1; overflow:auto; margin:0; white-space:pre-wrap; }
       #bootstrap-console .input { border-top:1px solid rgba(255,255,255,0.06); padding-top:6px; }
       #bootstrap-console input { width:100%; background:transparent; color:#fff; border:0; outline:none; font-family:monospace; font-size:12px }

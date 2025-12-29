@@ -5,6 +5,10 @@ export function createKillCommand(kernel: Kernel): ShellCommand {
   return {
     name: 'kill',
     description: 'Terminate a process by PID',
+    help: {
+      usage: 'kill <pid>',
+      examples: ['kill 1234'],
+    },
     async execute(args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       if (!args || args.length === 0) {
         return { stdout: '', stderr: 'kill: missing pid', exitCode: 1 };

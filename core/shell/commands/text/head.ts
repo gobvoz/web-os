@@ -4,6 +4,11 @@ export function createHeadCommand(): ShellCommand {
   return {
     name: 'head',
     description: 'Show first lines of a file',
+    help: {
+      usage: 'head [-n N]',
+      options: [{ flag: '-n N', description: 'Number of lines to show (default 10)' }],
+      examples: ['head -n 5 file.txt', 'cat file | head'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const nArgIndex = args.findIndex(a => a === '-n');
       let n = 10;

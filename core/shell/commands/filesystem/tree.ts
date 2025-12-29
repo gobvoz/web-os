@@ -5,6 +5,10 @@ export function createTreeCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
     name: 'tree',
     description: 'Show directory tree',
+    help: {
+      usage: 'tree [path]',
+      examples: ['tree', 'tree /usr/local'],
+    },
     async execute(_args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const cwd = options?.cwd ?? '/';
 

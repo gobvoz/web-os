@@ -21,6 +21,10 @@ export function createCpCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
     name: 'cp',
     description: 'Copy file or directory',
+    help: {
+      usage: 'cp <source> <destination>',
+      examples: ['cp file.txt /backup/file.txt'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const src = args[0];
       const dst = args[1];

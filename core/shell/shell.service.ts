@@ -1,9 +1,19 @@
 import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
+export interface HelpMeta {
+  usage?: string;
+  options?: { flag: string; description: string }[];
+  examples?: string[];
+  exitCodes?: { code: number; description: string }[];
+  category?: string;
+}
+
 export interface ShellCommand {
   name: string;
   description: string;
   execute: (args: string[], options?: ShellCommandOptions) => Promise<ShellResult>;
+  // Optional rich help metadata for automatic help generation
+  help?: HelpMeta;
 }
 
 export interface ShellCommandOptions {
@@ -31,6 +41,7 @@ export class ShellService {
    * Register a shell command
    */
   registerCommand(command: ShellCommand): void {
+    // Do not synthesize help metadata here. Commands must provide explicit help.
     this.commands.set(command.name, command);
   }
 
@@ -93,6 +104,33 @@ export class ShellService {
           break;
         }
 
+        // If caller asked for help for this command, render help and skip execution.
+        if (cmdArgs.includes('--help') || cmdArgs.includes('-h')) {
+          const meta = cmd.help;
+          if (!meta) {
+            lastResult = { stdout: '', stderr: `${cmdName}: no help available`, exitCode: 2 };
+            break;
+          }
+
+          // Use command's top-level name/description for the title; help meta contains only
+          // usage/options/examples to avoid duplication.
+          let out = `${cmd.name} - ${cmd.description}\n`;
+          if (meta.usage) out += `\nUsage:\n  ${meta.usage}\n`;
+          if (meta.options && meta.options.length) {
+            out += `\nOptions:\n`;
+            for (const o of meta.options) {
+              out += `  ${o.flag}\t${o.description}\n`;
+            }
+          }
+          if (meta.examples && meta.examples.length) {
+            out += `\nExamples:\n`;
+            for (const ex of meta.examples) out += `  ${ex}\n`;
+          }
+
+          lastResult = { stdout: out.trimEnd(), stderr: '', exitCode: 0 };
+          currentStdin = '';
+        }
+
         // input redirection overrides stdin
         if (inputFile) {
           const abs = makeAbsPath(cwd, inputFile);
@@ -100,7 +138,18 @@ export class ShellService {
           currentStdin = data ?? '';
         }
 
-        const res = await cmd.execute(cmdArgs, { cwd, stdin: currentStdin });
+        // If we already set lastResult due to --help, skip executing the command.
+        let res: ShellResult;
+        if (
+          lastResult &&
+          lastResult.exitCode === 0 &&
+          lastResult.stdout &&
+          (cmdArgs.includes('--help') || cmdArgs.includes('-h'))
+        ) {
+          res = lastResult;
+        } else {
+          res = await cmd.execute(cmdArgs, { cwd, stdin: currentStdin });
+        }
 
         // If this command failed, stop pipeline
         if (res.exitCode !== 0) {

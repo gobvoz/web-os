@@ -144,7 +144,7 @@ export function registerBuiltInCommands(
   shell.registerCommand(createWgetCommand());
 
   // Utils
-  shell.registerCommand(createHelpCommand());
+  shell.registerCommand(createHelpCommand(shell));
   shell.registerCommand(createEchoCommand());
   shell.registerCommand(createHistoryCommand());
   shell.registerCommand(createClearCommand());

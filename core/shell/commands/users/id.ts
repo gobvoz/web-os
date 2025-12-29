@@ -10,6 +10,7 @@ export function createIdCommand(kernel: Kernel): ShellCommand {
   return {
     name: 'id',
     description: 'Print user identity (uid, groups)',
+    help: { usage: 'id', examples: ['id'] },
 
     async execute(_args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       try {

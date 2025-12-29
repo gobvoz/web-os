@@ -4,6 +4,10 @@ export function createSleepCommand(): ShellCommand {
   return {
     name: 'sleep',
     description: 'Sleep for a while (seconds)',
+    help: {
+      usage: 'sleep <seconds>',
+      examples: ['sleep 1'],
+    },
     async execute(args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       const n = args[0];
       if (!n) return { stdout: '', stderr: 'sleep: missing operand', exitCode: 2 };

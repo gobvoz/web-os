@@ -5,6 +5,10 @@ export function createCatCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
     name: 'cat',
     description: 'Display file contents',
+    help: {
+      usage: 'cat [file]',
+      examples: ['cat file.txt', 'echo hello | cat'],
+    },
 
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       if (args.length === 0) {

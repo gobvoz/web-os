@@ -5,6 +5,7 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
   return {
     name: 'apps',
     description: 'List installed applications',
+    help: { usage: 'apps', examples: ['apps'] },
     async execute(_args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       try {
         const events = await kernel.getService<any>('events');
@@ -16,10 +17,10 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
               return;
             }
             const lines = ['APP ID           NAME', '------           ----'];
-            for (const app of apps) {
+            apps.forEach(app => {
               const id = String(app.id).padEnd(16);
               lines.push(`${id} ${app.name}`);
-            }
+            });
             resolve({ stdout: lines.join('\n'), stderr: '', exitCode: 0 });
           };
 

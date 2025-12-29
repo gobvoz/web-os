@@ -21,6 +21,10 @@ export function createCutCommand(): ShellCommand {
   return {
     name: 'cut',
     description: 'Cut fields from lines',
+    help: {
+      usage: 'cut -f <fields> [file]',
+      examples: ['cut -f1 file.txt', 'echo a,b | cut -f1 -d,'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const stdin = options?.stdin ?? '';
       if (!stdin) return { stdout: '', stderr: 'cut: no input', exitCode: 2 };

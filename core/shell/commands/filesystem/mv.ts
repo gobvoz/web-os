@@ -5,6 +5,10 @@ export function createMvCommand(vfs: IndexedDBVFS): ShellCommand {
   return {
     name: 'mv',
     description: 'Move/rename file or directory',
+    help: {
+      usage: 'mv <source> <destination>',
+      examples: ['mv oldname.txt newname.txt', 'mv file.txt /tmp/'],
+    },
     async execute(args: string[], options?: ShellCommandOptions): Promise<ShellResult> {
       const src = args[0];
       const dst = args[1];
