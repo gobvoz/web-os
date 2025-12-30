@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "description": "Simple clock displaying current time",
   "entry": "main.ts",
-  "system": false,
   "icon": "clock.svg",
   "window": {
     "resizable": false,

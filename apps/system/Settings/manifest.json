@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "System settings and configuration",
   "entry": "main.ts",
-  "system": false,
+  "system": true,
   "icon": "settings.svg",
   "permissions": {
     "vfs": {

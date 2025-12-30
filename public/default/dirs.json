@@ -1,0 +1,19 @@
+[
+  "/",
+  "/system",
+  "/system/config",
+  "/system/logs",
+  "/users",
+  "/users/root",
+  "/users/root/home",
+  "/users/root/config",
+  "/users/root/documents",
+  "/users/root/downloads",
+  "/users/guest",
+  "/users/guest/home",
+  "/users/guest/config",
+  "/users/guest/documents",
+  "/users/guest/downloads",
+  "/users/shared",
+  "/tmp"
+]

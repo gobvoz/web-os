@@ -17,7 +17,7 @@ export class TaskbarSettingsService {
     // Get current user and use their home directory
     const currentUser = await this.kernel.getService<CurrentUserService>('currentUser');
     const user = currentUser.getCurrentUser();
-    this.settingsPath = `${user.homeDir}/.config/taskbar.json`;
+    this.settingsPath = `${user.homeDir}/config/taskbar.json`;
 
     await this.load();
   }
@@ -26,27 +26,24 @@ export class TaskbarSettingsService {
    * Load taskbar settings from VFS
    */
   private async load() {
+    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+
+    // Read from the user's VFS.
     try {
-      const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
       const content = await vfs.readFile(this.settingsPath);
-
       if (content) {
-        const settings = JSON.parse(content.toString());
-
+        const text = typeof content === 'string' ? content : new TextDecoder().decode(content);
+        const settings = JSON.parse(text);
         if (Array.isArray(settings.pinnedApps) && settings.pinnedApps.length > 0) {
           this.pinnedApps = settings.pinnedApps;
-          return; // Successfully loaded
+          return;
         }
       }
-
-      // If no content or invalid data, use defaults
-      this.pinnedApps = ['calculator', 'text-editor', 'file-manager', 'clock'];
-      await this.save();
     } catch {
-      // Default pinned apps
-      this.pinnedApps = ['calculator', 'text-editor', 'file-manager', 'clock'];
-      await this.save();
+      // If the file doesn't exist or can't be read, do not fall back — leave pinnedApps empty.
     }
+
+    this.pinnedApps = [];
   }
 
   /**

@@ -1,0 +1,16 @@
+[
+  {
+    "uid": 0,
+    "username": "root",
+    "displayName": "Administrator",
+    "homeDir": "/users/root",
+    "groups": ["admin", "users"]
+  },
+  {
+    "uid": 1000,
+    "username": "guest",
+    "displayName": "Guest User",
+    "homeDir": "/users/guest",
+    "groups": ["users"]
+  }
+]

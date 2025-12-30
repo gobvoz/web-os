@@ -18,7 +18,6 @@ export class UserManager {
    */
   async init(): Promise<void> {
     await this.loadUsers();
-    await this.ensureDefaultUsers();
   }
 
   /**
@@ -42,31 +41,6 @@ export class UserManager {
     } catch {
       // File doesn't exist - will create default users
       console.log('[UserManager] No users.json found, creating default users');
-    }
-  }
-
-  /**
-   * Ensure default system users exist (root, guest)
-   */
-  private async ensureDefaultUsers(): Promise<void> {
-    if (!this.usersByName.has('root')) {
-      await this.createUser({
-        uid: SYSTEM_USERS.ROOT,
-        username: 'root',
-        displayName: 'Administrator',
-        homeDir: '/home/root',
-        groups: ['admin', 'users'],
-      });
-    }
-
-    if (!this.usersByName.has('guest')) {
-      await this.createUser({
-        uid: SYSTEM_USERS.GUEST,
-        username: 'guest',
-        displayName: 'Guest User',
-        homeDir: '/home/guest',
-        groups: ['users'],
-      });
     }
   }
 

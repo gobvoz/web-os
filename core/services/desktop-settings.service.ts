@@ -28,7 +28,7 @@ export class DesktopSettingsService {
     // Get current user and use their home directory
     const currentUser = await this.kernel.getService<CurrentUserService>('currentUser');
     const user = currentUser.getCurrentUser();
-    this.settingsPath = `${user.homeDir}/.config/desktop.json`;
+    this.settingsPath = `${user.homeDir}/config/desktop.json`;
 
     await this.load();
   }

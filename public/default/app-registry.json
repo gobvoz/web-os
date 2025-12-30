@@ -1,0 +1,154 @@
+[
+  {
+    "id": "app-installer",
+    "name": "App Installer",
+    "version": "0.1.0",
+    "entry": "main.ts",
+    "icon": "/apps/system/app-installer/app-installer.svg",
+    "system": true
+  },
+  {
+    "id": "app-manager",
+    "name": "App Manager",
+    "version": "1.0.0",
+    "description": "Browse and launch applications",
+    "icon": "/apps/system/app-manager/app-manager.svg",
+    "entry": "main.ts",
+    "system": true,
+    "permissions": {
+      "system": {
+        "manageApps": true
+      }
+    }
+  },
+  {
+    "id": "audit-viewer",
+    "name": "Audit Viewer",
+    "version": "0.1.0",
+    "entry": "main.ts",
+    "icon": "/apps/system/audit-viewer/audit-viewer.svg",
+    "system": true
+  },
+  {
+    "id": "desktop",
+    "name": "Desktop",
+    "entry": "main.ts",
+    "system": true,
+    "icon": "/apps/system/desktop/desktop.svg"
+  },
+  {
+    "id": "settings",
+    "name": "Settings",
+    "version": "1.0.0",
+    "description": "System settings and configuration",
+    "entry": "main.ts",
+    "system": true,
+    "icon": "/apps/system/settings/settings.svg",
+    "permissions": {
+      "vfs": {
+        "read": ["/**"],
+        "write": ["/home/**/.config/**", "/system/config/**"],
+        "delete": ["/tmp/**"]
+      },
+      "system": {
+        "allowProtectedPaths": true
+      }
+    }
+  },
+  {
+    "id": "taskbar",
+    "name": "Taskbar",
+    "entry": "main.ts",
+    "system": true,
+    "icon": "/apps/system/taskbar/taskbar.svg"
+  },
+  {
+    "id": "terminal",
+    "name": "Terminal",
+    "version": "1.0.0",
+    "description": "Command-line interface for system operations",
+    "author": "System",
+    "icon": "/apps/system/terminal/terminal.svg",
+    "entry": "main.ts",
+    "system": true,
+    "permissions": {
+      "vfs": {
+        "read": ["/**"],
+        "write": ["/**"],
+        "delete": ["/home/**", "/tmp/**"]
+      },
+      "system": {
+        "executeCommands": true
+      }
+    }
+  },
+  {
+    "id": "calculator",
+    "name": "Calculator",
+    "version": "1.0.0",
+    "description": "Simple calculator",
+    "entry": "main.ts",
+    "icon": "/apps/user/calculator/calculator.svg"
+  },
+  {
+    "id": "clock",
+    "name": "Clock",
+    "version": "1.0.0",
+    "description": "Simple clock displaying current time",
+    "entry": "main.ts",
+    "icon": "/apps/user/clock/clock.svg"
+  },
+  {
+    "id": "counter",
+    "name": "Counter",
+    "version": "1.0.0",
+    "description": "Scheduler demo application",
+    "entry": "main-scheduler-demo.ts"
+  },
+  {
+    "id": "file-manager",
+    "name": "File Manager",
+    "version": "1.0.0",
+    "description": "Browse and manage files",
+    "entry": "main.ts",
+    "allowedChannels": ["open-file"],
+    "icon": "/apps/user/file-manager/file-manager.svg",
+    "permissions": {
+      "vfs": {
+        "read": ["/**"],
+        "write": ["/**"],
+        "delete": ["/home/**", "/tmp/**"]
+      }
+    }
+  },
+  {
+    "id": "security-test",
+    "name": "Security Test",
+    "version": "1.0.0",
+    "description": "Test permission system",
+    "entry": "main.ts",
+    "icon": "/apps/user/security-test/security-test.svg",
+    "permissions": {
+      "vfs": {
+        "read": ["/home/root/**"],
+        "write": ["/tmp/**"]
+      }
+    }
+  },
+  {
+    "id": "text-editor",
+    "name": "Text Editor",
+    "version": "1.0.0",
+    "description": "Edit text files",
+    "entry": "main.ts",
+    "icon": "/apps/user/text-editor/text-editor.svg",
+    "extensions": [".txt", ".md", ".json"],
+    "permissions": {
+      "vfs": {
+        "read": ["/**"],
+        "write": ["/home/**", "/tmp/**"],
+        "delete": ["/home/**", "/tmp/**"]
+      }
+    }
+  }
+]

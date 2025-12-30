@@ -3,6 +3,5 @@
   "name": "Counter",
   "version": "1.0.0",
   "description": "Scheduler demo application",
-  "entry": "main-scheduler-demo.ts",
-  "system": false
+  "entry": "main-scheduler-demo.ts"
 }

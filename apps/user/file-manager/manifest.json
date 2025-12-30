@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "description": "Browse and manage files",
   "entry": "main.ts",
-  "system": false,
   "allowedChannels": ["open-file"],
   "icon": "file-manager.svg",
   "permissions": {

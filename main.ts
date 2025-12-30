@@ -1,5 +1,6 @@
-import { EventBus } from '@core/ipc/event-bus';
 import { Kernel } from '@core/kernel/kernel';
+import { EventBus } from '@core/ipc/event-bus';
+import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import '@ui/styles/components.css';
 
 async function bootstrap() {
@@ -7,11 +8,28 @@ async function bootstrap() {
   await kernel.boot();
 
   const events = await kernel.getService<EventBus>('events');
+  const vfs = await kernel.getService<IndexedDBVFS>('vfs');
 
-  const autoRun = ['desktop', 'taskbar', 'terminal'];
+  // Load autorun apps from VFS
+  let list: string[] | null = null;
 
-  for (const app of autoRun) {
-    events.emit('app:start', { id: app });
+  try {
+    const raw = await vfs.readFile('/system/config/autorun.json');
+    list = JSON.parse(raw as string);
+  } catch {
+    // ignore
+  }
+
+  // If no autorun was found in VFS, do nothing
+  if (!Array.isArray(list) || list.length === 0) return;
+
+  for (const id of list) {
+    try {
+      // Use kernel-level channel to ask AppRegistry to start by id
+      events.emit('app:launch', { id }, 'kernel');
+    } catch (err) {
+      console.warn('[Kernel] failed to launch autorun app', id, err);
+    }
   }
 }
 

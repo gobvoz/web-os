@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "description": "Edit text files",
   "entry": "main.ts",
-  "system": false,
   "icon": "text-editor.svg",
   "extensions": [".txt", ".md", ".json"],
   "permissions": {

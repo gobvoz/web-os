@@ -2,9 +2,9 @@
   "id": "audit-viewer",
   "name": "Audit Viewer",
   "version": "0.1.0",
-  "type": "system",
   "entry": "main.ts",
   "icon": "audit-viewer.svg",
+  "system": true,
   "window": {
     "title": "Audit Viewer",
     "width": 900,

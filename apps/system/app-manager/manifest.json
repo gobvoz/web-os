@@ -5,7 +5,7 @@
   "description": "Browse and launch applications",
   "icon": "app-manager.svg",
   "entry": "main.ts",
-  "system": false,
+  "system": true,
   "window": {
     "width": 600,
     "height": 500,

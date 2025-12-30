@@ -22,6 +22,7 @@ import { NotificationService } from '@core/notifications/notification.service';
 import { DialogService } from '@core/ui/dialog.service';
 import { BootstrapLogger } from '@core/logging/bootstrap-logger';
 import { Logger } from '@core/logging/logger';
+import { ensureInitialStructure } from './initial-structure';
 
 export class Kernel {
   public services: ServiceRegistry;
@@ -73,6 +74,13 @@ export class Kernel {
 
     // Initialize VFS BEFORE anything else
     await this.initVFS();
+
+    // Ensure default files/directories in VFS are present before further init
+    try {
+      await ensureInitialStructure(this);
+    } catch (err) {
+      console.warn('[Kernel] initial structure ensure failed:', err);
+    }
 
     // Initialize User Management (after VFS)
     await this.initUserManagement();

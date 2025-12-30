@@ -68,8 +68,8 @@ export class AppLoader {
   // ---------------------------------------------
   // ENTRYPOINT LOADING
   // ---------------------------------------------
-  async load(def: { id: string; type?: string }): Promise<(api: any) => void> {
-    const appType = def.type || 'user';
+  async load(def: { id: string; system?: boolean }): Promise<(api: any) => void> {
+    const appType = def.system ? 'system' : 'user';
     const manifest = await this.loadManifest(def.id, appType as AppFolder);
 
     const entryPath = `/apps/${appType}/${manifest.id}/${manifest.entry}`;

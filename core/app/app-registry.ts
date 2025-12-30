@@ -6,7 +6,6 @@ import { AppDefinition } from './app-definition';
 
 // Extended type for internal use
 interface AppDefinitionExtended extends AppDefinition {
-  type?: 'system' | 'user';
   system?: boolean;
   extensions?: string[];
 
@@ -31,26 +30,6 @@ interface InstallRecord {
   reason?: string;
 }
 
-// System apps that boot automatically
-const systemApps = [
-  { id: 'desktop', type: 'system' as const },
-  { id: 'taskbar', type: 'system' as const },
-  { id: 'app-installer', type: 'system' as const },
-  { id: 'app-manager', type: 'system' as const },
-  { id: 'audit-viewer', type: 'system' as const },
-  { id: 'terminal', type: 'system' as const },
-];
-
-// Default user and system apps available in the system
-const defaultAppsList = [
-  { id: 'text-editor', type: 'user' as const },
-  { id: 'calculator', type: 'user' as const },
-  { id: 'counter', type: 'user' as const },
-  { id: 'clock', type: 'user' as const },
-  { id: 'file-manager', type: 'user' as const },
-  { id: 'security-test', type: 'user' as const },
-];
-
 export class AppRegistry {
   private apps: AppDefinitionExtended[] = [];
   private installs: InstallRecord[] = [];
@@ -59,24 +38,7 @@ export class AppRegistry {
     private kernel: Kernel,
     private events: EventBus,
     private runtime: AppRuntimeService,
-  ) {
-    // Validate all default app IDs at startup (helps catch errors during development)
-    this.validateDefaultAppIds();
-  }
-
-  /**
-   * Validates all default application IDs on startup
-   * Throws error if any default app has invalid ID
-   */
-  private validateDefaultAppIds() {
-    const allApps = [...systemApps, ...defaultAppsList];
-    for (const app of allApps) {
-      const validation = this.validateAppId(app.id);
-      if (!validation.valid) {
-        throw new Error(`[AppRegistry] Default app has invalid ID: ${validation.error}`);
-      }
-    }
-  }
+  ) {}
 
   /**
    * Load manifest from file system
@@ -87,11 +49,11 @@ export class AppRegistry {
   ): Promise<AppDefinitionExtended | null> {
     try {
       const mod = await import(/* @vite-ignore */ `/apps/${type}/${id}/manifest.json`);
-      const manifest = mod.default ?? mod;
+      const manifest = (mod.default ?? mod) as any;
       return {
         ...manifest,
-        type,
-        system: type === 'system',
+        // Respect explicit `system` flag in the manifest. If absent, treat as non-system.
+        system: Boolean(manifest.system),
       };
     } catch (err) {
       console.error(`[AppRegistry] Failed to load manifest for ${id}:`, err);
@@ -136,62 +98,27 @@ export class AppRegistry {
   async init() {
     const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
 
-    // Load all default apps from their manifest files
-    const allDefaultApps = [...systemApps, ...defaultAppsList];
-    const loadedApps: AppDefinitionExtended[] = [];
-
-    for (const appInfo of allDefaultApps) {
-      const manifest = await this.loadManifestFromFS(appInfo.id, appInfo.type);
-      if (manifest) {
-        this.resolveIconPath(manifest);
-        loadedApps.push(manifest);
-      }
-    }
-
     try {
       const saved = await vfs.readFile('/system/config/app-registry.json');
       if (typeof saved === 'string') {
         const savedApps = JSON.parse(saved) as AppDefinitionExtended[];
 
-        // Merge loaded apps with saved user settings
-        this.apps = loadedApps.map(loadedApp => {
-          const savedApp = savedApps.find(s => s.id === loadedApp.id);
-          if (savedApp) {
-            // Keep loaded manifest data but preserve user settings (like pinned status)
-            return { ...loadedApp, ...savedApp };
-          }
-          return loadedApp;
-        });
-
-        // Add any custom user-installed apps that aren't in defaults
-        const customApps = savedApps.filter(s => !loadedApps.find(d => d.id === s.id));
-        customApps.forEach(app => this.resolveIconPath(app));
-        this.apps.push(...customApps);
+        // Normalize entries loaded from VFS: rely only on explicit `system` boolean in manifests/registries.
+        // If `system` is missing, treat the app as non-system.
+        this.apps = savedApps.map(a => ({
+          ...(a as AppDefinitionExtended),
+          system: Boolean((a as any).system),
+        }));
 
         console.log(
           '[AppRegistry] Loaded apps:',
           this.apps.map(a => a.id),
         );
-
-        // Update VFS with merged data
-        await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(this.apps, null, 2));
       } else {
-        console.log('[AppRegistry] No saved apps found, using loaded manifests.');
-        this.apps = loadedApps;
-        await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(this.apps, null, 2));
-        console.log(
-          '[AppRegistry] Loaded apps:',
-          this.apps.map(a => a.id),
-        );
+        console.log('[AppRegistry] No saved apps found.');
       }
     } catch (err) {
-      console.log('[AppRegistry] Error reading app registry, using loaded manifests.', err);
-      this.apps = loadedApps;
-      await vfs.writeFile('/system/config/app-registry.json', JSON.stringify(this.apps, null, 2));
-      console.log(
-        '[AppRegistry] Loaded apps:',
-        this.apps.map(a => a.id),
-      );
+      console.log('[AppRegistry] Error reading app registry.', err);
     }
 
     this.events.on('open-file', payload => this.openFile(payload));
@@ -372,8 +299,8 @@ export class AppRegistry {
         return;
       }
 
-      // Determine app folder: use type if present, otherwise use system flag
-      const appFolder = appDef.type || (appDef.system ? 'system' : 'user');
+      // Determine app folder from explicit `system` flag. If absent/false -> 'user'.
+      const appFolder = appDef.system ? 'system' : 'user';
 
       // Remove any path traversal attempts (../, ./, /)
       let iconFile = appDef.icon

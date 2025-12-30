@@ -49,7 +49,7 @@ export default function Taskbar(api: any) {
   api.ipc.on('kernel:taskbar:pinned-apps-response', (pinnedAppIds: string[]) => {
     pinnedAppIds.forEach(appId => {
       const app = allApps.find(a => a.id === appId);
-      if (app && !app.system) {
+      if (app) {
         items.set(app.id, {
           appId: app.id,
           appName: app.name,
