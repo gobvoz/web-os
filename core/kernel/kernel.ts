@@ -213,7 +213,7 @@ export class Kernel {
 
   private async initShell() {
     const vfs = await this.getService<IndexedDBVFS>('vfs');
-    const shell = new ShellService(vfs);
+    const shell = new ShellService(vfs, this);
 
     // Register built-in commands (pass kernel for user commands)
     registerBuiltInCommands(shell, vfs, this);

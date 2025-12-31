@@ -160,24 +160,19 @@ export default function (api: any) {
       outputEl.innerHTML = '';
     }
 
-    if (result.exitCode === 127) {
-      // Command not found in shell, try to launch as application
-      await handleAppLaunch(command, args);
-    } else {
-      // Show shell command output
-      if (result.stdout) addOutput(result.stdout);
-      if (result.stderr) addOutput(result.stderr, 'error');
+    // Show shell command output
+    if (result.stdout) addOutput(result.stdout);
+    if (result.stderr) addOutput(result.stderr, 'error');
 
-      // Update current directory from shell state (e.g., after `cd`)
-      try {
-        const cwd = api.shell.getCwd();
-        if (cwd && cwd !== state.currentDir) {
-          state.currentDir = cwd;
-          updatePrompt();
-        }
-      } catch (e) {
-        // ignore
+    // Update current directory from shell state (e.g., after `cd`)
+    try {
+      const cwd = api.shell.getCwd();
+      if (cwd && cwd !== state.currentDir) {
+        state.currentDir = cwd;
+        updatePrompt();
       }
+    } catch (e) {
+      // ignore
     }
   }
 
@@ -214,42 +209,6 @@ Navigation:
   Tab                 Autocomplete (coming soon)
     `.trim();
     addOutput(help);
-  }
-
-  async function handleAppLaunch(appId: string, args: string[]) {
-    // First check if app exists
-    return new Promise<void>(resolve => {
-      let resolved = false;
-
-      const handler = (apps: any[]) => {
-        if (resolved) return;
-        resolved = true;
-
-        const app = apps.find(a => a.id === appId);
-        if (!app) {
-          addOutput(`${appId}: command not found`, 'error');
-          resolve();
-          return;
-        }
-
-        // Launch the app
-        api.ipc.send('kernel:app:launch', { appId, args });
-        addOutput(`Launched: ${app.name}`, 'success');
-        resolve();
-      };
-
-      api.ipc.on('app:installed-apps-response', handler);
-      api.ipc.send('app:get-installed-apps', {});
-
-      // Timeout after 1 second
-      setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          addOutput(`${appId}: command not found`, 'error');
-          resolve();
-        }
-      }, 1000);
-    });
   }
 
   // Resolve relative path to absolute

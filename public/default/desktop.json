@@ -11,14 +11,14 @@
       "appId": "file-manager",
       "position": {
         "x": 10,
-        "y": 10
+        "y": 100
       }
     },
     {
       "appId": "app-manager",
       "position": {
         "x": 10,
-        "y": 20
+        "y": 200
       }
     }
   ]

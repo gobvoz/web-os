@@ -1,4 +1,7 @@
 import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { Kernel } from '@core/kernel/kernel';
+import type { AppRegistry } from '@core/app/app-registry';
+import type { AppRuntimeService } from '@core/app/app-runtime.service';
 
 export interface HelpMeta {
   usage?: string;
@@ -31,10 +34,12 @@ export interface ShellResult {
 export class ShellService {
   private commands = new Map<string, ShellCommand>();
   private vfs: IndexedDBVFS;
+  private kernel?: Kernel;
   private cwd: string = '/'; // Current working directory
 
-  constructor(vfs: IndexedDBVFS) {
+  constructor(vfs: IndexedDBVFS, kernel?: Kernel) {
     this.vfs = vfs;
+    this.kernel = kernel;
   }
 
   /**
@@ -100,6 +105,32 @@ export class ShellService {
         const cmdArgs = args.slice(1);
         const cmd = this.commands.get(cmdName);
         if (!cmd) {
+          // Command not found in built-ins — try to resolve as an installed application
+          let handledByApp = false;
+          try {
+            if (this.kernel) {
+              const registry = await this.kernel.getService<AppRegistry>('appRegistry');
+              const runtime = await this.kernel.getService<AppRuntimeService>('appRuntime');
+              const app = registry?.getAppById(cmdName as string);
+              if (app) {
+                const pid = await runtime.startApp(app, { args: cmdArgs });
+                if (pid) {
+                  lastResult = { stdout: `Launched ${app.name} (pid ${pid})`, stderr: '', exitCode: 0 };
+                } else {
+                  lastResult = { stdout: '', stderr: `Failed to launch ${cmdName}`, exitCode: 1 };
+                }
+                handledByApp = true;
+              }
+            }
+          } catch (err) {
+            // ignore and fall through to command-not-found
+          }
+
+          if (handledByApp) {
+            currentStdin = '';
+            continue;
+          }
+
           lastResult = { stdout: '', stderr: `${cmdName}: command not found`, exitCode: 127 };
           break;
         }
