@@ -10,7 +10,17 @@ export class AppProcess {
   ) {}
 
   start(api: any, payload?: any) {
-    this.entry(api, payload);
+    try {
+      const result = this.entry(api, payload);
+      // Handle async entry functions
+      if (result instanceof Promise) {
+        result.catch(err => {
+          console.error(`[AppProcess] Error in async app ${this.def.id}:`, err);
+        });
+      }
+    } catch (err) {
+      console.error(`[AppProcess] Error starting app ${this.def.id}:`, err);
+    }
   }
 
   setDestroyCallback(callback: () => void) {

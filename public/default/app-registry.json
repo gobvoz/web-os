@@ -1,19 +1,29 @@
 [
   {
-    "id": "app-installer",
-    "name": "App Installer",
-    "version": "0.1.0",
-    "entry": "main.ts",
-    "icon": "/apps/system/app-installer/app-installer.svg",
-    "system": true
+    "id": "desktop",
+    "name": "Desktop",
+    "version": "1.0.0",
+    "entry": "main.js",
+    "icon": "desktop.svg",
+    "system": true,
+    "styles": ["styles.css"]
+  },
+  {
+    "id": "taskbar",
+    "name": "Taskbar",
+    "version": "1.0.0",
+    "entry": "main.js",
+    "icon": "taskbar.svg",
+    "system": true,
+    "styles": ["styles.css"]
   },
   {
     "id": "app-manager",
     "name": "App Manager",
     "version": "1.0.0",
     "description": "Browse and launch applications",
-    "icon": "/apps/system/app-manager/app-manager.svg",
-    "entry": "main.ts",
+    "entry": "main.js",
+    "icon": "app-manager.svg",
     "system": true,
     "permissions": {
       "system": {
@@ -22,55 +32,32 @@
     }
   },
   {
-    "id": "audit-viewer",
-    "name": "Audit Viewer",
-    "version": "0.1.0",
-    "entry": "main.ts",
-    "icon": "/apps/system/audit-viewer/audit-viewer.svg",
+    "id": "app-installer",
+    "name": "App Installer",
+    "version": "1.0.0",
+    "description": "Install applications from VFS",
+    "entry": "main.js",
+    "icon": "app-installer.svg",
     "system": true
   },
   {
-    "id": "desktop",
-    "name": "Desktop",
-    "entry": "main.ts",
-    "system": true,
-    "icon": "/apps/system/desktop/desktop.svg"
-  },
-  {
-    "id": "settings",
-    "name": "Settings",
+    "id": "audit-viewer",
+    "name": "Audit Viewer",
     "version": "1.0.0",
-    "description": "System settings and configuration",
-    "entry": "main.ts",
-    "system": true,
-    "icon": "/apps/system/settings/settings.svg",
-    "permissions": {
-      "vfs": {
-        "read": ["/**"],
-        "write": ["/home/**/.config/**", "/system/config/**"],
-        "delete": ["/tmp/**"]
-      },
-      "system": {
-        "allowProtectedPaths": true
-      }
-    }
-  },
-  {
-    "id": "taskbar",
-    "name": "Taskbar",
-    "entry": "main.ts",
-    "system": true,
-    "icon": "/apps/system/taskbar/taskbar.svg"
+    "description": "View security audit logs",
+    "entry": "main.js",
+    "icon": "audit-viewer.svg",
+    "system": true
   },
   {
     "id": "terminal",
     "name": "Terminal",
     "version": "1.0.0",
     "description": "Command-line interface for system operations",
-    "author": "System",
-    "icon": "/apps/system/terminal/terminal.svg",
-    "entry": "main.ts",
+    "entry": "main.js",
+    "icon": "terminal.svg",
     "system": true,
+    "styles": ["styles.css"],
     "permissions": {
       "vfs": {
         "read": ["/**"],
@@ -87,32 +74,43 @@
     "name": "Calculator",
     "version": "1.0.0",
     "description": "Simple calculator",
-    "entry": "main.ts",
-    "icon": "/apps/user/calculator/calculator.svg"
+    "entry": "main.js",
+    "icon": "calculator.svg",
+    "styles": ["styles.css"]
   },
   {
     "id": "clock",
     "name": "Clock",
     "version": "1.0.0",
     "description": "Simple clock displaying current time",
-    "entry": "main.ts",
-    "icon": "/apps/user/clock/clock.svg"
+    "entry": "main.js",
+    "icon": "clock.svg"
   },
   {
-    "id": "counter",
-    "name": "Counter",
+    "id": "text-editor",
+    "name": "Text Editor",
     "version": "1.0.0",
-    "description": "Scheduler demo application",
-    "entry": "main-scheduler-demo.ts"
+    "description": "Edit text files",
+    "entry": "main.js",
+    "icon": "text-editor.svg",
+    "extensions": [".txt", ".md", ".json"],
+    "permissions": {
+      "vfs": {
+        "read": ["/**"],
+        "write": ["/home/**", "/tmp/**"],
+        "delete": ["/home/**", "/tmp/**"]
+      }
+    }
   },
   {
     "id": "file-manager",
     "name": "File Manager",
     "version": "1.0.0",
     "description": "Browse and manage files",
-    "entry": "main.ts",
+    "entry": "main.js",
+    "icon": "file-manager.svg",
+    "styles": ["styles.css"],
     "allowedChannels": ["open-file"],
-    "icon": "/apps/user/file-manager/file-manager.svg",
     "permissions": {
       "vfs": {
         "read": ["/**"],
@@ -126,28 +124,12 @@
     "name": "Security Test",
     "version": "1.0.0",
     "description": "Test permission system",
-    "entry": "main.ts",
-    "icon": "/apps/user/security-test/security-test.svg",
+    "entry": "main.js",
+    "icon": "security-test.svg",
     "permissions": {
       "vfs": {
         "read": ["/home/root/**"],
         "write": ["/tmp/**"]
-      }
-    }
-  },
-  {
-    "id": "text-editor",
-    "name": "Text Editor",
-    "version": "1.0.0",
-    "description": "Edit text files",
-    "entry": "main.ts",
-    "icon": "/apps/user/text-editor/text-editor.svg",
-    "extensions": [".txt", ".md", ".json"],
-    "permissions": {
-      "vfs": {
-        "read": ["/**"],
-        "write": ["/home/**", "/tmp/**"],
-        "delete": ["/home/**", "/tmp/**"]
       }
     }
   }

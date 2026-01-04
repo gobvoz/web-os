@@ -3,8 +3,10 @@ export interface AppManifest {
   name: string;
   entry: string;
   version?: string;
+  description?: string;
   system?: boolean;
   icon?: string;
+  styles?: string[]; // CSS files to load with the app
   pinnedToTaskbar?: boolean;
   window?: {
     resizable?: boolean;

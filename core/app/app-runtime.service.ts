@@ -76,7 +76,9 @@ export class AppRuntimeService {
         if (!called) {
           try {
             events.off(channel, handler as any);
-          } catch {}
+          } catch {
+            // ignore - handler may already be removed
+          }
           resolve(false);
         }
       }, timeout);
@@ -126,6 +128,15 @@ export class AppRuntimeService {
     // loading the app entry point
     const entry = await this.loader.load(def);
 
+    // Load app styles if defined in manifest
+    let cleanupStyles: (() => void) | null = null;
+    console.log(`[AppRuntime] App ${def.id} styles:`, def.styles);
+    if (def.styles && Array.isArray(def.styles) && def.styles.length > 0) {
+      cleanupStyles = await this.loader.loadStyles(def.id, def.styles);
+    } else {
+      console.log(`[AppRuntime] No styles defined for ${def.id}`);
+    }
+
     // creating PID
     const processes = await this.kernel.getService<any>('processes');
 
@@ -139,6 +150,10 @@ export class AppRuntimeService {
       start() {},
       stop() {
         appProcess?.destroy();
+        // Cleanup styles when app stops
+        if (cleanupStyles) {
+          cleanupStyles();
+        }
       },
     });
 

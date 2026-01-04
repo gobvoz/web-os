@@ -3,6 +3,7 @@
   "/system",
   "/system/config",
   "/system/logs",
+  "/apps",
   "/users",
   "/users/root",
   "/users/root/home",

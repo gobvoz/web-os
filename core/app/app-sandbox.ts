@@ -67,6 +67,7 @@ export async function createSandbox(
 
   // Create permission checker for this app
   const permissionChecker = appDef ? new PermissionChecker(appDef) : null;
+  const isSystemApp = appDef?.system === true;
   const isManifestPath = (p: string) => /^\/apps\/[a-z]+\/[a-z0-9-]+\/manifest\.json$/.test(p);
 
   return {
@@ -147,7 +148,8 @@ export async function createSandbox(
     },
     vfs: {
       readFile: async (path: string) => {
-        const allowed = !permissionChecker || permissionChecker.canRead(path);
+        // System apps have full read access
+        const allowed = isSystemApp || !permissionChecker || permissionChecker.canRead(path);
 
         auditLogger.log({
           appId: appDef?.id || 'unknown',
@@ -341,6 +343,58 @@ export async function createSandbox(
         }
 
         return vfs.rename(oldPath, newName);
+      },
+
+      /**
+       * Get a Data URL for a file in VFS (useful for images, icons, etc.)
+       * Returns a data: URL that can be used in img.src
+       */
+      getFileUrl: async (path: string): Promise<string> => {
+        // System apps have full read access
+        const allowed = isSystemApp || !permissionChecker || permissionChecker.canRead(path);
+
+        if (!allowed) {
+          throw new Error(`Permission denied: ${appDef?.name} cannot read ${path}`);
+        }
+
+        const content = await vfs.readFile(path);
+        if (!content) {
+          throw new Error(`File not found: ${path}`);
+        }
+
+        // Determine MIME type from extension
+        const ext = path.split('.').pop()?.toLowerCase() || '';
+        const mimeTypes: Record<string, string> = {
+          svg: 'image/svg+xml',
+          png: 'image/png',
+          jpg: 'image/jpeg',
+          jpeg: 'image/jpeg',
+          gif: 'image/gif',
+          webp: 'image/webp',
+          ico: 'image/x-icon',
+          css: 'text/css',
+          js: 'text/javascript',
+          json: 'application/json',
+          html: 'text/html',
+          txt: 'text/plain',
+        };
+        const mimeType = mimeTypes[ext] || 'application/octet-stream';
+
+        // Convert to Data URL
+        if (typeof content === 'string') {
+          // Text content - use base64 encoding
+          const base64 = btoa(unescape(encodeURIComponent(content)));
+          return `data:${mimeType};base64,${base64}`;
+        } else {
+          // Binary content (Uint8Array)
+          const bytes = content instanceof Uint8Array ? content : new Uint8Array(content);
+          let binary = '';
+          for (let i = 0; i < bytes.length; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          const base64 = btoa(binary);
+          return `data:${mimeType};base64,${base64}`;
+        }
       },
     },
 

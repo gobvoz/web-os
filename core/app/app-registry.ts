@@ -299,9 +299,6 @@ export class AppRegistry {
         return;
       }
 
-      // Determine app folder from explicit `system` flag. If absent/false -> 'user'.
-      const appFolder = appDef.system ? 'system' : 'user';
-
       // Remove any path traversal attempts (../, ./, /)
       let iconFile = appDef.icon
         .replace(/^\.?\/+/, '') // Remove leading ./ or /
@@ -314,7 +311,7 @@ export class AppRegistry {
       }
 
       // Force icon to be within app folder
-      appDef.icon = `/apps/${appFolder}/${appDef.id}/${iconFile}`;
+      appDef.icon = `/apps/${appDef.id}/${iconFile}`;
     } else {
       // No icon specified - use default
       appDef.icon = '/icons/default.svg';
