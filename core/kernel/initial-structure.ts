@@ -1,10 +1,12 @@
 import type { Kernel } from './kernel';
+import { TarGzService } from '../archive/targz.service';
+import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 export async function ensureInitialStructure(kernel: Kernel) {
   // Try to obtain VFS; if not available, nothing to do
-  let vfs: any;
+  let vfs: IndexedDBVFS;
   try {
-    vfs = await kernel.getService<any>('vfs');
+    vfs = await kernel.getService<IndexedDBVFS>('vfs');
   } catch (err) {
     // VFS not available — caller should ensure VFS is initialized
     return;
@@ -51,39 +53,32 @@ export async function ensureInitialStructure(kernel: Kernel) {
   // Attempt to load defaults from the public folder.
   // overwrite: true means always replace the file (useful for app-registry during development)
 
-  const pairFetches: Array<{ url: string; dest: string; isRaw?: boolean; overwrite?: boolean }> = [
-    {
-      url: '/default/app-registry.json',
-      dest: '/system/config/app-registry.json',
-      overwrite: true,
-    },
-    { url: '/default/install-jobs.json', dest: '/system/config/install-jobs.json' },
-    { url: '/default/confirmed-apps.json', dest: '/system/config/confirmed-apps.json' },
-    { url: '/default/settings.json', dest: '/system/config/settings.json' },
-    { url: '/default/users.json', dest: '/system/config/users.json' },
-    { url: '/default/user-root-profile.json', dest: '/users/root/profile.json' },
-    { url: '/default/user-guest-profile.json', dest: '/users/guest/profile.json' },
-    { url: '/default/autorun.json', dest: '/system/config/autorun.json' },
-    { url: '/default/audit.log', dest: '/system/logs/audit.log', isRaw: true },
-    { url: '/default/desktop.json', dest: '/system/config/desktop.json' },
-    { url: '/default/desktop.json', dest: '/users/root/config/desktop.json' },
-    { url: '/default/desktop.json', dest: '/users/guest/config/desktop.json' },
-    { url: '/default/taskbar.json', dest: '/system/config/taskbar.json' },
-    { url: '/default/taskbar.json', dest: '/users/root/config/taskbar.json' },
-    { url: '/default/taskbar.json', dest: '/users/guest/config/taskbar.json' },
-  ];
+  // Load seed files list from public/seed-files.json
+  const pairFetches = await (async () => {
+    try {
+      const r = await fetch('/seed-files.json');
+      if (!r.ok) return [];
+      const json = await r.json();
+      return Array.isArray(json) ? json : [];
+    } catch {
+      console.warn('[InitialStructure] Failed to load seed-files.json');
+      return [];
+    }
+  })();
 
   for (const p of pairFetches) {
     try {
       const r = await fetch(p.url);
       if (!r.ok) continue;
       const content = p.isRaw ? await r.text() : JSON.stringify(await r.json(), null, 2);
+
       if (p.overwrite) {
         // Always overwrite this file
         await vfs.writeFile(p.dest, content);
       } else {
         await writeIfMissing(p.dest, content);
       }
+
       loadedAny = true;
     } catch {
       // ignore fetch/write errors for individual seed files
@@ -104,14 +99,13 @@ export async function ensureInitialStructure(kernel: Kernel) {
  * Install apps from public/vfs-apps/*.tar.gz archives to VFS.
  * Each archive contains the full app folder structure.
  */
-async function installAppsFromPublic(vfs: any) {
-  const { TarGzService } = await import('../archive/targz.service');
+async function installAppsFromPublic(vfs: IndexedDBVFS) {
   const tarGz = new TarGzService();
 
-  // Load list of apps to install from public/default/apps-to-install.json
+  // Load list of apps to install from public/apps-to-install.json
   let appIds: string[] = [];
   try {
-    const response = await fetch('/default/apps-to-install.json');
+    const response = await fetch('/apps-to-install.json');
     if (response.ok) {
       appIds = await response.json();
       console.log(`[InitialStructure] Loaded ${appIds.length} apps to install`);

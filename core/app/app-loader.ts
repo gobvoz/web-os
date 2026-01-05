@@ -76,16 +76,13 @@ export class AppLoader {
    * Apps must be pure JS with export default function.
    */
   async load(def: { id: string; system?: boolean }): Promise<(api: any) => void> {
-    console.log(`[AppLoader] Loading app: ${def.id}`);
     const manifest = await this.loadManifest(def.id);
     const entryPath = `/apps/${manifest.id}/${manifest.entry}`;
-    console.log(`[AppLoader] Entry path: ${entryPath}`);
 
     // 1. Try to load from VFS (primary method)
     const code = await this.vfs.readFile(entryPath);
 
     if (code) {
-      console.log(`[AppLoader] Loaded ${def.id} from VFS`);
       return this.loadFromString(code, manifest.id);
     }
 
@@ -95,11 +92,10 @@ export class AppLoader {
       const response = await fetch(`/vfs-apps/${manifest.id}/${manifest.entry}`);
       if (response.ok) {
         const jsCode = await response.text();
-        console.log(`[AppLoader] Loaded ${def.id} via fetch`);
         return this.loadFromString(jsCode, manifest.id);
       }
     } catch (err) {
-      console.error(`[AppLoader] Fetch failed for ${def.id}:`, err);
+      // ignore fetch errors
     }
 
     throw new Error(`Entrypoint not found for app "${manifest.id}" at ${entryPath}`);
@@ -114,29 +110,25 @@ export class AppLoader {
    */
   async loadStyles(appId: string, styles: string[] = []): Promise<() => void> {
     const styleElements: HTMLStyleElement[] = [];
-    console.log(`[AppLoader] Loading styles for ${appId}:`, styles);
 
     for (const stylePath of styles) {
       const fullPath = `/apps/${appId}/${stylePath}`;
 
       // Try VFS first
       let css = await this.vfs.readFile(fullPath);
-      console.log(`[AppLoader] VFS read ${fullPath}:`, css ? 'found' : 'not found');
 
       if (!css) {
         // Fallback to public URL
         try {
           const url = `/vfs-apps/${appId}/${stylePath}`;
-          console.log(`[AppLoader] Fetching styles from ${url}`);
           const response = await fetch(url);
           if (response.ok) {
             css = await response.text();
-            console.log(`[AppLoader] Fetched ${url}: ${css.length} bytes`);
           } else {
-            console.warn(`[AppLoader] Style fetch failed: ${url} - ${response.status}`);
+            // ignore fetch failures
           }
         } catch (err) {
-          console.warn(`[AppLoader] Style fetch error for ${fullPath}:`, err);
+          // ignore fetch errors
           continue;
         }
       }

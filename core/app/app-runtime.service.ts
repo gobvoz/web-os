@@ -130,11 +130,8 @@ export class AppRuntimeService {
 
     // Load app styles if defined in manifest
     let cleanupStyles: (() => void) | null = null;
-    console.log(`[AppRuntime] App ${def.id} styles:`, def.styles);
     if (def.styles && Array.isArray(def.styles) && def.styles.length > 0) {
       cleanupStyles = await this.loader.loadStyles(def.id, def.styles);
-    } else {
-      console.log(`[AppRuntime] No styles defined for ${def.id}`);
     }
 
     // creating PID

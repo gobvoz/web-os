@@ -1,0 +1,17 @@
+[
+  { "url": "/default/app-registry.json", "dest": "/system/config/app-registry.json" },
+  { "url": "/default/install-jobs.json", "dest": "/system/config/install-jobs.json" },
+  { "url": "/default/confirmed-apps.json", "dest": "/system/config/confirmed-apps.json" },
+  { "url": "/default/settings.json", "dest": "/system/config/settings.json" },
+  { "url": "/default/users.json", "dest": "/system/config/users.json" },
+  { "url": "/default/autorun.json", "dest": "/system/config/autorun.json" },
+  { "url": "/default/audit.log", "dest": "/system/logs/audit.log", "isRaw": true },
+  { "url": "/default/desktop.json", "dest": "/system/config/desktop.json" },
+  { "url": "/default/taskbar.json", "dest": "/system/config/taskbar.json" },
+  { "url": "/default/user-root-profile.json", "dest": "/users/root/profile.json" },
+  { "url": "/default/user-guest-profile.json", "dest": "/users/guest/profile.json" },
+  { "url": "/default/desktop.json", "dest": "/users/root/config/desktop.json" },
+  { "url": "/default/desktop.json", "dest": "/users/guest/config/desktop.json" },
+  { "url": "/default/taskbar.json", "dest": "/users/root/config/taskbar.json" },
+  { "url": "/default/taskbar.json", "dest": "/users/guest/config/taskbar.json" }
+]
