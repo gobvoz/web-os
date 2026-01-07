@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 
 export type NotificationLevel = 'info' | 'warn' | 'error' | 'success';
 
@@ -30,7 +31,7 @@ export class NotificationService {
 
     // Emit an event so UIs can show notifications
     try {
-      this.events.emit('notification:new', item, 'kernel');
+      this.events.emit(IPC.Notification.New, item, 'kernel');
     } catch {
       // best-effort emit; ignore errors
     }

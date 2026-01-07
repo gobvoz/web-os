@@ -4,6 +4,7 @@ import { AppLoader } from './app-loader';
 import { createSandbox } from './app-sandbox';
 import { AppProcess } from './app-process';
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { NotificationService } from '@core/notifications/notification.service';
 
 export class AppRuntimeService {
@@ -90,7 +91,11 @@ export class AppRuntimeService {
 
     const resp = `permission:resp:${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     // emit an event so UI can show dialog and respond on resp channel
-    await events.emit('ui:permission-warning', { app: appDef, responseChannel: resp }, 'kernel');
+    await events.emit(
+      IPC.Dialog.PermissionWarning,
+      { app: appDef, responseChannel: resp },
+      'kernel',
+    );
 
     const ok = await this.waitForResponse(events, resp, 30000);
     return ok;

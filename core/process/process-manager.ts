@@ -1,6 +1,7 @@
 import { Process } from './process';
 
 import { EventBus } from '../ipc/event-bus';
+import { IPC } from '../ipc/types/ipc-channels.type';
 
 export class ProcessManager {
   private processes = new Map<number, Process>();
@@ -28,7 +29,7 @@ export class ProcessManager {
 
     // Notify system that process was killed
     if (this.events) {
-      this.events.emit('process:killed', { pid }, 'kernel');
+      this.events.emit(IPC.Process.Killed, { pid }, 'kernel');
     }
   }
 

@@ -8,6 +8,7 @@ import { AppProcess } from './app-process';
 import { createUIApi } from '@ui/framework/create-ui-api';
 import { PermissionChecker } from '../security/permission-checker';
 import { AuditLogger } from '../security/audit-logger';
+import { IPC } from '../ipc/types/ipc-channels.type';
 
 export async function createSandbox(
   kernel: Kernel,
@@ -72,6 +73,8 @@ export async function createSandbox(
 
   return {
     ipc: {
+      // Channel constants for type-safe IPC (app can import these)
+      channels: IPC,
       send: (channel: string, data: any) => {
         const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
         events.emit(channel, data, sender);
@@ -118,7 +121,7 @@ export async function createSandbox(
       },
 
       updateWindowContent: (id: string, content: HTMLElement) => {
-        events.emit('ui:window:update', { id, content }, 'sandbox');
+        events.emit(IPC.Window.Update, { id, content }, 'sandbox');
       },
       dialog: {
         alert: async (message: string, title?: string) => {

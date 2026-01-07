@@ -1,5 +1,6 @@
 import { Kernel } from '@core/kernel/kernel';
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 import '@ui/styles/components.css';
 
@@ -26,7 +27,7 @@ async function bootstrap() {
   for (const id of list) {
     try {
       // Use kernel-level channel to ask AppRegistry to start by id
-      events.emit('app:launch', { id }, 'kernel');
+      events.emit(IPC.App.Launch, { id }, 'kernel');
     } catch (err) {
       console.warn('[Kernel] failed to launch autorun app', id, err);
     }

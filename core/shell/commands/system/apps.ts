@@ -1,5 +1,6 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
 import type { Kernel } from '@core/kernel/kernel';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 
 export function createAppsCommand(kernel: Kernel): ShellCommand {
   return {
@@ -11,7 +12,7 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
         const events = await kernel.getService<any>('events');
         return await new Promise<ShellResult>(resolve => {
           const handler = (apps: any[]) => {
-            events.off('app:installed-apps-response', handler);
+            events.off(IPC.App.InstalledAppsResponse, handler);
             if (!apps || apps.length === 0) {
               resolve({ stdout: 'No installed applications', stderr: '', exitCode: 0 });
               return;
@@ -24,10 +25,10 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
             resolve({ stdout: lines.join('\n'), stderr: '', exitCode: 0 });
           };
 
-          events.on('app:installed-apps-response', handler);
+          events.on(IPC.App.InstalledAppsResponse, handler);
           events.send
-            ? events.send('app:get-installed-apps', {})
-            : events.emit('app:get-installed-apps', {});
+            ? events.send(IPC.App.GetInstalledApps, {})
+            : events.emit(IPC.App.GetInstalledApps, {});
           setTimeout(() => resolve({ stdout: 'No response', stderr: '', exitCode: 1 }), 1000);
         });
       } catch (err) {

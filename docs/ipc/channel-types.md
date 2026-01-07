@@ -17,6 +17,7 @@ The IPC type system provides compile-time type safety for EventBus communication
 ### Recommended Usage (Constants + Types)
 
 ```typescript
+import { EventBus } from '@core/ipc/event-bus';
 import { IPC } from '@core/ipc/types/ipc-channels.type';
 
 // ✅ Best practice: Use constants
@@ -33,7 +34,8 @@ events.emit(
   'kernel',
 );
 
-// ✅ VFS operations
+// ✅ VFS operations (responseChannel is dynamic string)
+const responseChannel = `vfs:response:${crypto.randomUUID()}`;
 events.emit(
   IPC.VFS.ReadFile,
   {
@@ -160,6 +162,15 @@ export interface MyFeatureChannels {
     result: boolean;
   };
 }
+
+// Add constants
+export const IPC = {
+  // ... existing channels
+  MyFeature: {
+    DoSomething: 'myfeature:do-something',
+    Response: 'myfeature:response',
+  },
+} as const;
 ```
 
 2. **Add to IPCChannelMap:**
@@ -187,19 +198,6 @@ events.on(IPC.MyFeature.DoSomething, ({ param1, param2 }, ctx) => {
 });
 ```
 
-4. **Add constants to IPC object:**
-
-```typescript
-// In core/ipc/types/ipc-channels.type.ts
-export const IPC = {
-  // ... existing channels
-  MyFeature: {
-    DoSomething: 'myfeature:do-something',
-    Response: 'myfeature:response',
-  },
-} as const;
-```
-
 ## Response Channel Pattern
 
 Many IPC operations use dynamic response channels:
@@ -225,15 +223,20 @@ events.emit(
 ## Type Definitions
 
 ```typescript
+import { IPCChannel, IPCPayload, IPC } from '@core/ipc/types/ipc-channels.type';
+
 // Get channel names
 type Channel = IPCChannel; // Union of all channel names
 
 // Get payload type for specific channel
-type UserInfoPayload = IPCPayload<'kernel:current-user-info'>;
+type UserInfoPayload = IPCPayload<typeof IPC.Kernel.CurrentUserInfo>;
 // Result: { username: string; isAdmin: boolean; }
 
+// Or use string literals if needed
+type UserInfoPayload2 = IPCPayload<'kernel:current-user-info'>;
+
 // Void payloads
-type NoPayload = IPCPayload<'kernel:get-current-user'>;
+type NoPayload = IPCPayload<typeof IPC.Kernel.GetCurrentUser>;
 // Result: void
 ```
 
@@ -283,7 +286,7 @@ events.on(IPC.Kernel.TaskbarGetPinnedApps, (payload, ctx) => {
 ## Example: Adding a Feature
 
 ```typescript
-// 1. Define types (ipc-channels.type.ts)
+// 1. Define types AND constants (ipc-channels.type.ts)
 export interface NotificationChannels {
   'notification:show': {
     title: string;
@@ -295,7 +298,14 @@ export interface NotificationChannels {
   };
 }
 
-// 2. Add constants
+// 2. Add to IPCChannelMap
+export interface IPCChannelMap extends
+  KernelChannels,
+  TaskbarChannels,
+  // ... other channels
+  NotificationChannels {} // Add here
+
+// 3. Add constants to IPC object
 export const IPC = {
   // ... existing
   Notification: {
@@ -304,8 +314,9 @@ export const IPC = {
   },
 } as const;
 
-// 3. Register handlers (ipc-router.ts)
+// 4. Register handlers (ipc-router.ts)
 import { IPC } from '@core/ipc/types/ipc-channels.type';
+import { EventBus } from '@core/ipc/event-bus';
 
 private async registerNotificationHandlers(): Promise<void> {
   const notificationService = await this.kernel.getService('notifications');
@@ -319,10 +330,11 @@ private async registerNotificationHandlers(): Promise<void> {
   });
 }
 
-// 4. Use in apps
-import { IPC } from '@core/ipc/types/ipc-channels.type';
+// 5. Use in apps (via sandbox API)
+// Apps can access constants: api.ipc.channels.Notification.Show
+// Or use strings directly (backwards compatible):
 
-api.ipc.send(IPC.Notification.Show, {
+api.ipc.send('notification:show', {
   title: 'Hello',
   message: 'World',
   type: 'info',

@@ -1,5 +1,6 @@
 import type { EventBus } from '@core/ipc/event-bus';
 import type { Kernel } from './kernel';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { CurrentUserService } from '@core/user/current-user.service';
 import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
@@ -33,18 +34,19 @@ export class IPCRouter {
     await this.registerAppHandlers();
     await this.registerInstallerHandlers();
     await this.registerAuditHandlers();
+    await this.registerEventTracerHandlers();
   }
 
   private async registerUserHandlers(): Promise<void> {
     const currentUser = await this.kernel.getService<CurrentUserService>('currentUser');
 
-    this.events.on('kernel:get-current-user', () => {
+    this.events.on(IPC.Kernel.GetCurrentUser, () => {
       const user = currentUser.getCurrentUser();
       const userInfo = {
         username: user.username,
         isAdmin: currentUser.isAdmin(),
       };
-      this.events.emit('kernel:current-user-info', userInfo, 'kernel');
+      this.events.emit(IPC.Kernel.CurrentUserInfo, userInfo, 'kernel');
     });
   }
 
@@ -52,7 +54,7 @@ export class IPCRouter {
     const taskbarSettings = await this.kernel.getService<TaskbarSettingsService>('taskbarSettings');
 
     // Set app pinned/unpinned
-    this.events.on('kernel:app:set-taskbar-pinned', async ({ appId, pinned }) => {
+    this.events.on(IPC.Kernel.AppSetTaskbarPinned, async ({ appId, pinned }) => {
       if (typeof appId !== 'string' || typeof pinned !== 'boolean') {
         console.warn('[IPCRouter] Invalid app:set-taskbar-pinned request:', { appId, pinned });
         return;
@@ -60,16 +62,16 @@ export class IPCRouter {
       await taskbarSettings.setPinned(appId, pinned);
 
       if (pinned) {
-        this.events.emit('kernel:taskbar:app-pinned', { appId }, 'kernel');
+        this.events.emit(IPC.Kernel.TaskbarAppPinned, { appId }, 'kernel');
       } else {
-        this.events.emit('kernel:taskbar:app-unpinned', { appId }, 'kernel');
+        this.events.emit(IPC.Kernel.TaskbarAppUnpinned, { appId }, 'kernel');
       }
     });
 
     // Get pinned apps
-    this.events.on('kernel:taskbar:get-pinned-apps', () => {
+    this.events.on(IPC.Kernel.TaskbarGetPinnedApps, () => {
       const pinnedApps = taskbarSettings.getPinnedApps();
-      this.events.emit('kernel:taskbar:pinned-apps-response', pinnedApps, 'kernel');
+      this.events.emit(IPC.Kernel.TaskbarPinnedAppsResponse, pinnedApps, 'kernel');
     });
   }
 
@@ -77,22 +79,22 @@ export class IPCRouter {
     const desktopSettings = await this.kernel.getService<DesktopSettingsService>('desktopSettings');
 
     // Get desktop apps
-    this.events.on('desktop:get-apps', () => {
+    this.events.on(IPC.Desktop.GetApps, () => {
       const apps = desktopSettings.getApps();
-      this.events.emit('desktop:apps-response', { apps }, 'kernel');
+      this.events.emit(IPC.Desktop.AppsResponse, { apps }, 'kernel');
     });
 
     // Save desktop apps
-    this.events.on('desktop:save-apps', async ({ apps }) => {
+    this.events.on(IPC.Desktop.SaveApps, async ({ apps }) => {
       if (Array.isArray(apps)) {
         await desktopSettings.saveApps(apps);
       }
     });
 
     // Get desktop apps list (IDs only)
-    this.events.on('desktop:get-apps-list', () => {
+    this.events.on(IPC.Desktop.GetAppsList, () => {
       const apps = desktopSettings.getApps();
-      this.events.emit('desktop:apps-list', { apps: apps.map(icon => icon.appId) }, 'kernel');
+      this.events.emit(IPC.Desktop.AppsList, { apps: apps.map(icon => icon.appId) }, 'kernel');
     });
   }
 
@@ -100,18 +102,18 @@ export class IPCRouter {
     const processes = await this.kernel.getService<ProcessManager>('processes');
 
     // Kill process
-    this.events.on('kernel:process:kill', ({ pid }) => {
+    this.events.on(IPC.Kernel.ProcessKill, ({ pid }) => {
       if (pid === undefined) {
-        this.events.emit('kernel:process:kill-response', { error: 'No PID provided' }, 'kernel');
+        this.events.emit(IPC.Kernel.ProcessKillResponse, { error: 'No PID provided' }, 'kernel');
         return;
       }
 
       try {
         processes.stopProcess(pid);
-        this.events.emit('kernel:process:kill-response', { error: null }, 'kernel');
+        this.events.emit(IPC.Kernel.ProcessKillResponse, { error: null }, 'kernel');
       } catch (error) {
         this.events.emit(
-          'kernel:process:kill-response',
+          IPC.Kernel.ProcessKillResponse,
           { error: error instanceof Error ? error.message : String(error) },
           'kernel',
         );
@@ -119,9 +121,9 @@ export class IPCRouter {
     });
 
     // List processes
-    this.events.on('kernel:process:list', () => {
+    this.events.on(IPC.Kernel.ProcessList, () => {
       const processList = processes.list();
-      this.events.emit('kernel:process:list-response', processList, 'kernel');
+      this.events.emit(IPC.Kernel.ProcessListResponse, processList, 'kernel');
     });
   }
 
@@ -129,13 +131,13 @@ export class IPCRouter {
     const workArea = await this.kernel.getService<WorkAreaService>('workArea');
 
     // Register work area
-    this.events.on('workarea:register', ({ id, area }) => {
+    this.events.on(IPC.WorkArea.Register, ({ id, area }) => {
       workArea.registerReservedArea(id, area);
       console.log(`[WorkArea] Registered ${id}:`, area);
     });
 
     // Unregister work area
-    this.events.on('workarea:unregister', ({ id }) => {
+    this.events.on(IPC.WorkArea.Unregister, ({ id }) => {
       workArea.unregisterReservedArea(id);
       console.log(`[WorkArea] Unregistered ${id}`);
     });
@@ -145,7 +147,7 @@ export class IPCRouter {
     const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
 
     // VFS: stat
-    this.events.on('vfs:stat', async ({ path, responseChannel }) => {
+    this.events.on(IPC.VFS.Stat, async ({ path, responseChannel }) => {
       try {
         const stat = await vfs.stat(path);
         this.events.emit(responseChannel, { ...stat, error: null }, 'kernel');
@@ -159,7 +161,7 @@ export class IPCRouter {
     });
 
     // VFS: readdir
-    this.events.on('vfs:readdir', async ({ path, responseChannel }) => {
+    this.events.on(IPC.VFS.ReadDir, async ({ path, responseChannel }) => {
       try {
         const names = await vfs.readdir(path);
         const entries = await Promise.all(
@@ -183,7 +185,7 @@ export class IPCRouter {
     });
 
     // VFS: readfile
-    this.events.on('vfs:readfile', async ({ path, responseChannel }) => {
+    this.events.on(IPC.VFS.ReadFile, async ({ path, responseChannel }) => {
       try {
         const content = await vfs.readFile(path);
         this.events.emit(responseChannel, { content, error: null }, 'kernel');
@@ -197,7 +199,7 @@ export class IPCRouter {
     });
 
     // VFS: writefile
-    this.events.on('vfs:writefile', async ({ path, content, responseChannel }) => {
+    this.events.on(IPC.VFS.WriteFile, async ({ path, content, responseChannel }) => {
       try {
         await vfs.writeFile(path, content);
         this.events.emit(responseChannel, { error: null }, 'kernel');
@@ -211,7 +213,7 @@ export class IPCRouter {
     });
 
     // VFS: mkdir
-    this.events.on('vfs:mkdir', async ({ path, responseChannel }) => {
+    this.events.on(IPC.VFS.MkDir, async ({ path, responseChannel }) => {
       try {
         await vfs.mkdir(path);
         this.events.emit(responseChannel, { error: null }, 'kernel');
@@ -225,7 +227,7 @@ export class IPCRouter {
     });
 
     // VFS: remove
-    this.events.on('vfs:remove', async ({ path, responseChannel }) => {
+    this.events.on(IPC.VFS.Remove, async ({ path, responseChannel }) => {
       try {
         await vfs.rm(path);
         this.events.emit(responseChannel, { error: null }, 'kernel');
@@ -239,7 +241,7 @@ export class IPCRouter {
     });
 
     // VFS: rename
-    this.events.on('vfs:rename', async ({ oldPath, newPath, responseChannel }) => {
+    this.events.on(IPC.VFS.Rename, async ({ oldPath, newPath, responseChannel }) => {
       try {
         const newName = newPath.split('/').pop() || '';
         await vfs.rename(oldPath, newName);
@@ -254,7 +256,7 @@ export class IPCRouter {
     });
 
     // VFS: copy
-    this.events.on('vfs:copy', async ({ sourcePath, destPath, responseChannel }) => {
+    this.events.on(IPC.VFS.Copy, async ({ sourcePath, destPath, responseChannel }) => {
       try {
         await vfs.copy(sourcePath, destPath);
         this.events.emit(responseChannel, { error: null }, 'kernel');
@@ -270,9 +272,9 @@ export class IPCRouter {
 
   private async registerAppHandlers(): Promise<void> {
     // App launch request
-    this.events.on('kernel:app:launch', async ({ appId, args }) => {
+    this.events.on(IPC.Kernel.AppLaunch, async ({ appId, args }) => {
       try {
-        this.events.emit('app:launch', { appId, payload: args });
+        this.events.emit(IPC.App.Launch, { appId, payload: args });
       } catch (error) {
         console.error('[IPCRouter] Failed to launch app:', error);
       }
@@ -286,7 +288,7 @@ export class IPCRouter {
 
     // List pending installs
     this.events.on(
-      'installer:list-pending',
+      IPC.Installer.ListPending,
       async ({ responseChannel }: { responseChannel: string }, ctx) => {
         if (!ctx.sender?.startsWith('system:')) {
           console.warn('[Security] Non-system app attempted to list pending installs:', ctx.sender);
@@ -299,7 +301,7 @@ export class IPCRouter {
 
     // Approve install
     this.events.on(
-      'installer:approve',
+      IPC.Installer.Approve,
       async (
         { installId, responseChannel }: { installId: string; responseChannel?: string },
         ctx,
@@ -312,12 +314,12 @@ export class IPCRouter {
         }
         try {
           await installer.approveInstall(installId);
-          this.events.emit('installer:approve:done', { installId }, 'kernel');
+          this.events.emit(IPC.Installer.ApproveDone, { installId }, 'kernel');
           if (responseChannel) this.events.emit(responseChannel, { ok: true, installId }, 'kernel');
         } catch (err) {
           console.error('[IPCRouter] approveInstall failed:', err);
           this.events.emit(
-            'installer:approve:failed',
+            IPC.Installer.ApproveFailed,
             { installId, reason: String(err) },
             'kernel',
           );
@@ -329,7 +331,7 @@ export class IPCRouter {
 
     // Reject install
     this.events.on(
-      'installer:reject',
+      IPC.Installer.Reject,
       async (
         {
           installId,
@@ -346,11 +348,15 @@ export class IPCRouter {
         }
         try {
           await installer.rejectInstall(installId, reason);
-          this.events.emit('installer:reject:done', { installId }, 'kernel');
+          this.events.emit(IPC.Installer.RejectDone, { installId }, 'kernel');
           if (responseChannel) this.events.emit(responseChannel, { ok: true, installId }, 'kernel');
         } catch (err) {
           console.error('[IPCRouter] rejectInstall failed:', err);
-          this.events.emit('installer:reject:failed', { installId, reason: String(err) }, 'kernel');
+          this.events.emit(
+            IPC.Installer.RejectFailed,
+            { installId, reason: String(err) },
+            'kernel',
+          );
           if (responseChannel)
             this.events.emit(responseChannel, { error: String(err), installId }, 'kernel');
         }
@@ -359,7 +365,7 @@ export class IPCRouter {
 
     // Install from VFS
     this.events.on(
-      'installer:install-from-vfs',
+      IPC.Installer.InstallFromVFS,
       async (
         {
           path,
@@ -392,7 +398,7 @@ export class IPCRouter {
 
     // Get audit logs (system apps only)
     this.events.on(
-      'audit:get-logs',
+      IPC.Audit.GetLogs,
       (payload: { filter?: unknown; responseChannel: string }, ctx) => {
         if (!ctx.sender?.startsWith('system:')) {
           console.warn('[Security] Non-system app attempted to access audit logs:', ctx.sender);
@@ -405,7 +411,7 @@ export class IPCRouter {
     );
 
     // Get audit stats (system apps only)
-    this.events.on('audit:get-stats', (payload: { responseChannel: string }, ctx) => {
+    this.events.on(IPC.Audit.GetStats, (payload: { responseChannel: string }, ctx) => {
       if (!ctx.sender?.startsWith('system:')) {
         console.warn('[Security] Non-system app attempted to access audit stats:', ctx.sender);
         return;
@@ -416,13 +422,53 @@ export class IPCRouter {
     });
 
     // Clear audit logs (system apps only)
-    this.events.on('audit:clear-logs', (_payload: unknown, ctx) => {
+    this.events.on(IPC.Audit.ClearLogs, (_payload: unknown, ctx) => {
       if (!ctx.sender?.startsWith('system:')) {
         console.warn('[Security] Non-system app attempted to clear audit logs:', ctx.sender);
         return;
       }
 
       auditLogger.clear();
+    });
+  }
+
+  private async registerEventTracerHandlers(): Promise<void> {
+    const tracer = this.events.getTracer();
+
+    // Get event traces (system apps only)
+    this.events.on(
+      IPC.EventTracer.GetEvents,
+      (
+        payload: { filter?: { channel?: string; limit?: number }; responseChannel: string },
+        ctx,
+      ) => {
+        if (!ctx.sender?.startsWith('system:')) {
+          console.warn('[Security] Non-system app attempted to access event traces:', ctx.sender);
+          return;
+        }
+
+        let events = tracer.getTraces();
+
+        // Apply filters if provided
+        if (payload.filter?.channel) {
+          events = events.filter(e => e.channel === payload.filter!.channel);
+        }
+        if (payload.filter?.limit) {
+          events = events.slice(-payload.filter.limit);
+        }
+
+        this.events.emit(payload.responseChannel, events, 'kernel');
+      },
+    );
+
+    // Clear event traces (system apps only)
+    this.events.on(IPC.EventTracer.Clear, (_payload: unknown, ctx) => {
+      if (!ctx.sender?.startsWith('system:')) {
+        console.warn('[Security] Non-system app attempted to clear event traces:', ctx.sender);
+        return;
+      }
+
+      tracer.clear();
     });
   }
 }

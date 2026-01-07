@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { Kernel } from '../kernel/kernel';
 import { AppRuntimeService } from './app-runtime.service';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
@@ -50,13 +51,13 @@ export class AppRegistry {
     );
 
     // Register event handlers
-    this.events.on('open-file', payload => this.openFile(payload));
-    this.events.on('app:start', payload => this.startApp(payload));
-    this.events.on('app:register', payload => this.registerApp(payload));
-    this.events.on('app:get-installed-apps', () => {
-      this.events.emit('app:installed-apps-response', this.getInstalledApps(), 'kernel');
+    this.events.on(IPC.App.OpenFile, payload => this.openFile(payload));
+    this.events.on(IPC.App.Start, payload => this.startApp(payload));
+    this.events.on(IPC.App.Register, payload => this.registerApp(payload));
+    this.events.on(IPC.App.GetInstalledApps, () => {
+      this.events.emit(IPC.App.InstalledAppsResponse, this.getInstalledApps(), 'kernel');
     });
-    this.events.on('app:launch', payload => this.startApp(payload));
+    this.events.on(IPC.App.Launch, payload => this.startApp(payload));
   }
 
   // --------------------------

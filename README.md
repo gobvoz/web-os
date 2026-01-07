@@ -129,13 +129,15 @@ const vfs = await kernel.getService('vfs');
 The event bus provides a robust messaging system with middleware support.
 
 ```typescript
-// Listen to events
-events.on('app:start', payload => {
+import { IPC } from '@core/ipc/types/ipc-channels.type';
+
+// Listen to events (use constants for type safety)
+events.on(IPC.App.Start, payload => {
   console.log('Starting app:', payload.id);
 });
 
 // Emit events
-events.emit('app:start', { id: 'calculator' });
+events.emit(IPC.App.Start, { id: 'calculator' }, 'kernel');
 
 // Add middleware
 events.use(async (payload, ctx, next) => {
@@ -174,8 +176,9 @@ Dynamic application loading with sandboxing.
   "extensions": [".txt", ".md"]
 }
 
-// Start application
-events.emit('app:start', { id: 'text-editor' });
+// Start application (via IPC)
+import { IPC } from '@core/ipc/types/ipc-channels.type';
+events.emit(IPC.App.Start, { id: 'text-editor' }, 'kernel');
 ```
 
 ## 🎨 Creating Applications
@@ -222,7 +225,7 @@ export default function (sandbox) {
     console.log('Auto-saving...');
   }, 1000);
 
-  // IPC communication
+  // IPC communication (apps can use string channels or api.ipc.channels.*)
   sandbox.ipc.on('custom-event', data => {
     console.log('Received:', data);
     debouncedSave();

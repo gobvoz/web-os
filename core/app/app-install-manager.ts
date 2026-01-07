@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { AppDefinition } from './app-definition';
 import { AppDefinitionExtended, AppValidation } from './app-validation';
 import { ManifestHasher } from './manifest-hasher';
@@ -64,7 +65,7 @@ export class AppInstallManager {
     await this.persistence.saveInstalls(this.installs);
 
     // Emit event for UI
-    this.events.emit('installer:pending', { installId, appId, source }, 'kernel');
+    this.events.emit(IPC.Installer.Pending, { installId, appId, source }, 'kernel');
 
     return { installId };
   }
@@ -107,8 +108,8 @@ export class AppInstallManager {
     rec.updatedAt = Date.now();
     await this.persistence.saveInstalls(this.installs);
 
-    this.events.emit('installer:approved', { installId, appId: rec.appId }, 'kernel');
-    this.events.emit('installer:done', { installId, appId: rec.appId }, 'kernel');
+    this.events.emit(IPC.Installer.Approved, { installId, appId: rec.appId }, 'kernel');
+    this.events.emit(IPC.Installer.Done, { installId, appId: rec.appId }, 'kernel');
 
     return meta;
   }
@@ -125,6 +126,6 @@ export class AppInstallManager {
     rec.updatedAt = Date.now();
     await this.persistence.saveInstalls(this.installs);
 
-    this.events.emit('installer:rejected', { installId, appId: rec.appId, reason }, 'kernel');
+    this.events.emit(IPC.Installer.Rejected, { installId, appId: rec.appId, reason }, 'kernel');
   }
 }

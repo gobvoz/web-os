@@ -1,4 +1,5 @@
 import { EventBus } from '../ipc/event-bus';
+import { IPC } from '../ipc/types/ipc-channels.type';
 
 export interface WindowDefinition {
   id: string;
@@ -21,20 +22,22 @@ export class WindowManagerService {
   constructor(private events: EventBus) {}
 
   async init() {
-    this.events.on('ui:window:create', payload => {
+    this.events.on(IPC.Window.Create, payload => {
       this.createWindow(payload);
     });
-    this.events.on('ui:window:destroy', ({ id }) => this.closeWindow(id));
-    this.events.on('ui:window:focus', ({ id }) => this.focusWindow(id));
-    this.events.on('ui:window:update', winDefinition => this.updateWindowContent(winDefinition));
-    this.events.on('ui:window:restore', ({ id }) => this.restoreWindow(id));
-    this.events.on('ui:window:minimize', ({ id }) => this.minimizeWindow(id));
+    this.events.on(IPC.Window.Destroy, ({ id }) => this.closeWindow(id));
+    this.events.on(IPC.Window.Focus, ({ id }) => this.focusWindow(id));
+    this.events.on(IPC.Window.Update, ({ id, content }) =>
+      this.updateWindowContent({ id, content }),
+    );
+    this.events.on(IPC.Window.Restore, ({ id }) => this.restoreWindow(id));
+    this.events.on(IPC.Window.Minimize, ({ id }) => this.minimizeWindow(id));
 
     // When a process is killed, close all its windows
-    this.events.on('process:killed', ({ pid }) => this.closeWindowsByPid(pid));
+    this.events.on(IPC.Process.Killed, ({ pid }) => this.closeWindowsByPid(pid));
 
     // Get all windows request
-    this.events.on('ui:window:get-all', ({ responseChannel }) => {
+    this.events.on(IPC.Window.GetAll, ({ responseChannel }) => {
       const allWindows = Array.from(this.windows.values()).map(win => ({
         windowId: win.id,
         pid: win.pid,
@@ -70,12 +73,12 @@ export class WindowManagerService {
     this.windows.set(id, win);
 
     // Notify UI to render the window
-    this.events.emit('ui:render:window:create', win, 'kernel');
+    this.events.emit(IPC.WindowRender.Create, win, 'kernel');
 
     // Notify taskbar about new window
     if (win.appId) {
       this.events.emit(
-        'taskbar:window-created',
+        IPC.Taskbar.WindowCreated,
         {
           windowId: id,
           pid: win.pid,
@@ -92,29 +95,29 @@ export class WindowManagerService {
   }
 
   focusWindow(id: string) {
-    this.events.emit('ui:render:window:focus', { id }, 'kernel');
+    this.events.emit(IPC.WindowRender.Focus, { id }, 'kernel');
   }
 
   closeWindow(id: string) {
     const win = this.windows.get(id);
 
-    this.events.emit('ui:render:window:destroy', { id }, 'kernel');
-    this.events.emit('kernel:process:kill', { pid: win?.pid }, 'kernel');
+    this.events.emit(IPC.WindowRender.Destroy, { id }, 'kernel');
+    this.events.emit(IPC.Kernel.ProcessKill, { pid: win?.pid }, 'kernel');
 
     // Notify taskbar about window destruction
     if (win?.appId) {
-      this.events.emit('taskbar:window-destroyed', { windowId: id, appId: win.appId }, 'kernel');
+      this.events.emit(IPC.Taskbar.WindowDestroyed, { windowId: id, appId: win.appId }, 'kernel');
     }
 
     this.windows.delete(id);
   }
 
-  updateWindowContent({ id, content }: WindowDefinition) {
+  updateWindowContent({ id, content }: { id: string; content: HTMLElement }) {
     const win = this.windows.get(id);
 
     if (!win) return;
 
-    this.events.emit('ui:render:window:update', { id, content }, 'kernel');
+    this.events.emit(IPC.WindowRender.Update, { id, content }, 'kernel');
   }
 
   restoreWindow(id: string) {
@@ -123,11 +126,11 @@ export class WindowManagerService {
     if (!win) return;
 
     // Notify UI to restore (show) the window
-    this.events.emit('ui:render:window:restore', { id }, 'kernel');
+    this.events.emit(IPC.WindowRender.Restore, { id }, 'kernel');
 
     // Notify taskbar
     if (win.appId) {
-      this.events.emit('taskbar:window-restored', { windowId: id, appId: win.appId }, 'kernel');
+      this.events.emit(IPC.Taskbar.WindowRestored, { windowId: id, appId: win.appId }, 'kernel');
     }
   }
 
@@ -137,11 +140,11 @@ export class WindowManagerService {
     if (!win) return;
 
     // Notify UI to minimize (hide) the window
-    this.events.emit('ui:render:window:minimize', { id }, 'kernel');
+    this.events.emit(IPC.WindowRender.Minimize, { id }, 'kernel');
 
     // Notify taskbar
     if (win.appId) {
-      this.events.emit('taskbar:window-minimized', { windowId: id, appId: win.appId }, 'kernel');
+      this.events.emit(IPC.Taskbar.WindowMinimized, { windowId: id, appId: win.appId }, 'kernel');
     }
   }
 
@@ -151,12 +154,12 @@ export class WindowManagerService {
 
     for (const win of windowsToClose) {
       // Close window without killing process (it's already dead)
-      this.events.emit('ui:render:window:destroy', { id: win.id }, 'kernel');
+      this.events.emit(IPC.WindowRender.Destroy, { id: win.id }, 'kernel');
 
       // Notify taskbar about window destruction
       if (win.appId) {
         this.events.emit(
-          'taskbar:window-destroyed',
+          IPC.Taskbar.WindowDestroyed,
           { windowId: win.id, appId: win.appId },
           'kernel',
         );

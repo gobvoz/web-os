@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { DialogRequest } from '@core/ui/dialog.service';
 import { NotificationItem } from '@core/notifications/notification.service';
 import { WorkAreaService } from '@core/ui/work-area.service';
@@ -42,18 +43,20 @@ export class WindowRenderer {
   }
 
   init() {
-    this.events.on('ui:render:window:create', payload => this.renderWindow(payload));
-    this.events.on('ui:render:window:destroy', payload => this.destroyWindow(payload));
-    this.events.on('ui:render:window:focus', payload => this.focusWindow(payload));
-    this.events.on('ui:render:window:update', payload => this.updateWindowContent(payload));
-    this.events.on('ui:render:window:restore', payload => this.restoreWindow(payload));
-    this.events.on('ui:render:window:minimize', payload => this.minimizeWindow(payload));
-    this.events.on('ui:window:focus-or-minimize', payload => this.focusOrMinimizeWindow(payload));
+    this.events.on(IPC.WindowRender.Create, payload => this.renderWindow(payload));
+    this.events.on(IPC.WindowRender.Destroy, payload => this.destroyWindow(payload));
+    this.events.on(IPC.WindowRender.Focus, payload => this.focusWindow(payload));
+    this.events.on(IPC.WindowRender.Update, payload => this.updateWindowContent(payload));
+    this.events.on(IPC.WindowRender.Restore, payload => this.restoreWindow(payload));
+    this.events.on(IPC.WindowRender.Minimize, payload => this.minimizeWindow(payload));
+    this.events.on(IPC.Window.FocusOrMinimize, payload => this.focusOrMinimizeWindow(payload));
     // Permission warning dialog (simple Variant A implementation)
-    this.events.on('ui:permission-warning', payload => this.showPermissionWarning(payload));
+    this.events.on(IPC.Dialog.PermissionWarning, payload =>
+      this.showPermissionWarning(payload as any),
+    );
     // Global dialog and notification handlers
-    this.events.on('ui:show-dialog', (payload: DialogRequest) => this.showDialog(payload));
-    this.events.on('notification:new', (item: NotificationItem) => this.showToast(item));
+    this.events.on(IPC.Dialog.Show, (payload: DialogRequest) => this.showDialog(payload));
+    this.events.on(IPC.Notification.New, (item: NotificationItem) => this.showToast(item));
   }
 
   renderWindow(win: WindowDefinition) {
@@ -96,7 +99,7 @@ export class WindowRenderer {
 
       minimizeBtn.onclick = evt => {
         evt.stopPropagation();
-        this.events.emit('ui:window:minimize', { id: win.id }, 'ui');
+        this.events.emit(IPC.Window.Minimize, { id: win.id }, 'ui');
       };
       minimizeBtn.onpointerdown = evt => {
         evt.stopPropagation();
@@ -244,13 +247,13 @@ export class WindowRenderer {
     // IPC event handlers
     closeBtn.onclick = evt => {
       evt.stopPropagation();
-      this.events.emit('ui:window:destroy', { id: win.id }, 'ui');
+      this.events.emit(IPC.Window.Destroy, { id: win.id }, 'ui');
     };
     closeBtn.onpointerdown = evt => {
       evt.stopPropagation();
     };
     wrapper.addEventListener('pointerdown', () => {
-      this.events.emit('ui:window:focus', { id: win.id }, 'ui');
+      this.events.emit(IPC.Window.Focus, { id: win.id }, 'ui');
     });
   }
 
@@ -336,7 +339,7 @@ export class WindowRenderer {
     if (win) win.remove();
   }
 
-  updateWindowContent({ id, content }: WindowDefinition) {
+  updateWindowContent({ id, content }: { id: string; content: HTMLElement | string | Node }) {
     const win = document.getElementById(id);
 
     if (!win) return;
@@ -414,7 +417,7 @@ export class WindowRenderer {
   }
 
   private showPermissionWarning(payload: {
-    app: { name?: string; permissions?: unknown };
+    app: { name?: string; permissions?: any };
     responseChannel: string;
   }) {
     // Prevent multiple modals

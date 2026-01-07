@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 
 export type DialogType = 'alert' | 'confirm' | 'prompt';
 
@@ -40,7 +41,7 @@ export class DialogService {
     };
 
     // Emit UI request
-    await this.events.emit('ui:show-dialog', req, 'kernel');
+    await this.events.emit(IPC.Dialog.Show, req, 'kernel');
 
     return new Promise(resolve => {
       const handler = (payload: any) => {

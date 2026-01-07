@@ -1,4 +1,5 @@
 import { EventBus } from '@core/ipc/event-bus';
+import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { Kernel } from '../kernel/kernel';
 import { AppRegistry } from './app-registry';
 import { AuditLogger } from '../security/audit-logger';
@@ -22,7 +23,7 @@ export class InstallerService {
       // Input validation & normalization
       if (typeof path !== 'string' || path.trim() === '') {
         const msg = 'Path must be a non-empty string';
-        this.events.emit('installer:failed', { path, reason: msg }, 'kernel');
+        this.events.emit(IPC.Installer.Failed, { path, reason: msg }, 'kernel');
         throw new Error(msg);
       }
 
@@ -48,7 +49,7 @@ export class InstallerService {
       const manifestRaw = await vfs.readFile(manifestPath);
       if (manifestRaw == null) {
         const msg = `Manifest not found at path ${manifestPath}`;
-        this.events.emit('installer:failed', { path: manifestPath, reason: msg }, 'kernel');
+        this.events.emit(IPC.Installer.Failed, { path: manifestPath, reason: msg }, 'kernel');
         throw new Error(msg);
       }
 
@@ -63,7 +64,7 @@ export class InstallerService {
         manifest = manifestRaw as unknown as AppDefinition;
       } else {
         const msg = `Unsupported manifest format at ${manifestPath}`;
-        this.events.emit('installer:failed', { path: manifestPath, reason: msg }, 'kernel');
+        this.events.emit(IPC.Installer.Failed, { path: manifestPath, reason: msg }, 'kernel');
         throw new Error(msg);
       }
 
@@ -104,7 +105,7 @@ export class InstallerService {
 
       return { installId };
     } catch (err) {
-      this.events.emit('installer:failed', { path, reason: String(err) }, 'kernel');
+      this.events.emit(IPC.Installer.Failed, { path, reason: String(err) }, 'kernel');
       throw err;
     }
   }
