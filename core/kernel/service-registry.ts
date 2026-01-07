@@ -1,3 +1,5 @@
+import type { ServiceMap, ServiceName } from './service-map.type';
+
 export interface Service {
   init?(): Promise<void> | void;
   dispose?(): Promise<void> | void;
@@ -15,7 +17,10 @@ export interface RegisteredService<T> {
 export class ServiceRegistry {
   private services = new Map<string, RegisteredService<any>>();
 
-  registerInstance<T>(name: string, instance: T): void {
+  /**
+   * Register service instance (type-safe)
+   */
+  registerInstance<K extends ServiceName>(name: K, instance: ServiceMap[K]): void {
     if (this.services.has(name)) {
       throw new Error(`Service '${name}' already registered`);
     }
@@ -27,7 +32,14 @@ export class ServiceRegistry {
     });
   }
 
-  registerFactory<T>(name: string, factory: ServiceFactory<T>, singleton = true): void {
+  /**
+   * Register service factory (type-safe)
+   */
+  registerFactory<K extends ServiceName>(
+    name: K,
+    factory: ServiceFactory<ServiceMap[K]>,
+    singleton = true,
+  ): void {
     if (this.services.has(name)) {
       throw new Error(`Service '${name}' already registered`);
     }
@@ -39,7 +51,11 @@ export class ServiceRegistry {
     });
   }
 
-  async get<T>(name: string): Promise<T> {
+  /**
+   * Get service by name (type-safe)
+   * Returns correct type based on service name
+   */
+  async get<K extends ServiceName>(name: K): Promise<ServiceMap[K]> {
     const entry = this.services.get(name);
 
     if (!entry) {
@@ -48,7 +64,7 @@ export class ServiceRegistry {
 
     // Already initialized singleton
     if (entry.instance && entry.singleton) {
-      return entry.instance as T;
+      return entry.instance as ServiceMap[K];
     }
 
     // Lazy init via factory
@@ -75,7 +91,7 @@ export class ServiceRegistry {
     }
 
     // Only instance exists (no factory)
-    return entry.instance as T;
+    return entry.instance as ServiceMap[K];
   }
 
   async dispose(): Promise<void> {

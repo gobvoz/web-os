@@ -12,8 +12,8 @@ test('audit:get-stats - only system sender receives stats and values are correct
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (kernel as any).initAuditLogger();
 
-  const events = await kernel.getService<EventBus>('events');
-  const auditLogger = await kernel.getService<any>('auditLogger');
+  const events = await kernel.getService('events');
+  const auditLogger = await kernel.getService('auditLogger');
 
   // Populate audit logs with some entries
   auditLogger.log({

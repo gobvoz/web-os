@@ -18,9 +18,9 @@ export function createKillCommand(kernel: Kernel): ShellCommand {
       if (Number.isNaN(pid)) return { stdout: '', stderr: 'kill: invalid pid', exitCode: 1 };
 
       try {
-        const events = await kernel.getService<any>('events');
+        const events = await kernel.getService('events');
         return await new Promise<ShellResult>(resolve => {
-          const handler = (result: any) => {
+          const handler = (result: { error: string | null }) => {
             events.off(IPC.Kernel.ProcessKillResponse, handler);
             if (result && result.error)
               resolve({ stdout: '', stderr: String(result.error), exitCode: 1 });

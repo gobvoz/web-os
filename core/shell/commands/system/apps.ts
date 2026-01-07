@@ -9,7 +9,7 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
     help: { usage: 'apps', examples: ['apps'] },
     async execute(_args: string[], _options?: ShellCommandOptions): Promise<ShellResult> {
       try {
-        const events = await kernel.getService<any>('events');
+        const events = await kernel.getService('events');
         return await new Promise<ShellResult>(resolve => {
           const handler = (apps: any[]) => {
             events.off(IPC.App.InstalledAppsResponse, handler);

@@ -11,8 +11,8 @@ test('audit:clear-logs - only system sender can clear logs', async () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (kernel as any).initAuditLogger();
 
-  const events = await kernel.getService<EventBus>('events');
-  const auditLogger = await kernel.getService<any>('auditLogger');
+  const events = await kernel.getService('events');
+  const auditLogger = await kernel.getService('auditLogger');
 
   // Add entries
   auditLogger.log({ appId: 'x', appName: 'X', operation: 'read', path: '/a', allowed: true });
