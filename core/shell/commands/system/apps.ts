@@ -28,7 +28,7 @@ export function createAppsCommand(kernel: Kernel): ShellCommand {
           events.on(IPC.App.InstalledAppsResponse, handler);
           events.send
             ? events.send(IPC.App.GetInstalledApps, {})
-            : events.emit(IPC.App.GetInstalledApps, {});
+            : events.emit(IPC.App.GetInstalledApps, {}, 'kernel');
           setTimeout(() => resolve({ stdout: 'No response', stderr: '', exitCode: 1 }), 1000);
         });
       } catch (err) {

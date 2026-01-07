@@ -4,8 +4,10 @@ export type EventPayload = any;
 
 export interface EventContext {
   channel: string;
-  sender?: string;
+  sender: string; // Always present - defaults to 'kernel' if not specified
   timestamp: number;
+  blocked?: boolean; // Set by middleware to block handler execution
+  blockReason?: string; // Reason why event was blocked
 }
 
 export type Middleware = (

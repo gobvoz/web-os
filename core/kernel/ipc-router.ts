@@ -274,7 +274,7 @@ export class IPCRouter {
     // App launch request
     this.events.on(IPC.Kernel.AppLaunch, async ({ appId, args }) => {
       try {
-        this.events.emit(IPC.App.Launch, { appId, payload: args });
+        this.events.emit(IPC.App.Launch, { appId, payload: args }, 'kernel');
       } catch (error) {
         console.error('[IPCRouter] Failed to launch app:', error);
       }

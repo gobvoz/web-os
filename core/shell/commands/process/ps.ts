@@ -33,7 +33,7 @@ export function createPsCommand(kernel: Kernel): ShellCommand {
           events.on(IPC.Kernel.ProcessListResponse, handler);
           events.send
             ? events.send(IPC.Kernel.ProcessList, {})
-            : events.emit(IPC.Kernel.ProcessList, {});
+            : events.emit(IPC.Kernel.ProcessList, {}, 'kernel');
           // fallback timeout
           setTimeout(() => resolve({ stdout: 'No response', stderr: '', exitCode: 1 }), 1000);
         });

@@ -30,7 +30,7 @@ export function createKillCommand(kernel: Kernel): ShellCommand {
           events.on(IPC.Kernel.ProcessKillResponse, handler);
           events.send
             ? events.send(IPC.Kernel.ProcessKill, { pid })
-            : events.emit(IPC.Kernel.ProcessKill, { pid });
+            : events.emit(IPC.Kernel.ProcessKill, { pid }, 'kernel');
 
           setTimeout(() => resolve({ stdout: '', stderr: 'kill: timeout', exitCode: 1 }), 1000);
         });

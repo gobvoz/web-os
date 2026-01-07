@@ -82,10 +82,10 @@ export class EventBus {
   }
 
   // Typed for known channels
-  emit<T extends IPCChannel>(channel: T, payload: IPCPayload<T>, sender?: string): Promise<void>;
+  emit<T extends IPCChannel>(channel: T, payload: IPCPayload<T>, sender: string): Promise<void>;
   // Fallback for dynamic response channels
-  emit(channel: string, payload: EventPayload, sender?: string): Promise<void>;
-  async emit(channel: string, payload: EventPayload, sender?: string): Promise<void> {
+  emit(channel: string, payload: EventPayload, sender: string): Promise<void>;
+  async emit(channel: string, payload: EventPayload, sender: string): Promise<void> {
     const ctx: EventContext = {
       channel,
       sender,

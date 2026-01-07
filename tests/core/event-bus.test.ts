@@ -13,7 +13,7 @@ describe('EventBus', () => {
       const handler = vi.fn();
       eventBus.on('test-event', handler);
 
-      eventBus.emit('test-event', { data: 'test' });
+      eventBus.emit('test-event', { data: 'test' }, 'test-sender');
 
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
@@ -31,7 +31,7 @@ describe('EventBus', () => {
       eventBus.on('test-event', handler1);
       eventBus.on('test-event', handler2);
 
-      await eventBus.emit('test-event', {});
+      await eventBus.emit('test-event', {}, 'test-sender');
 
       expect(handler1).toHaveBeenCalledTimes(1);
       expect(handler2).toHaveBeenCalledTimes(1);
@@ -60,7 +60,7 @@ describe('EventBus', () => {
       eventBus.on('test', handler);
 
       eventBus.off('test', handler);
-      eventBus.emit('test', {});
+      eventBus.emit('test', {}, 'test-sender');
 
       expect(handler).not.toHaveBeenCalled();
     });
@@ -73,7 +73,7 @@ describe('EventBus', () => {
       eventBus.on('test', handler2);
 
       eventBus.off('test', handler1);
-      eventBus.emit('test', {});
+      eventBus.emit('test', {}, 'test-sender');
 
       expect(handler1).not.toHaveBeenCalled();
       expect(handler2).toHaveBeenCalledTimes(1);
@@ -101,7 +101,7 @@ describe('EventBus', () => {
       });
 
       eventBus.on('test', handler);
-      await eventBus.emit('test', {});
+      await eventBus.emit('test', {}, 'test-sender');
 
       expect(order).toEqual([1, 2, 2.5, 3, 4]);
     });
@@ -117,10 +117,10 @@ describe('EventBus', () => {
       const handler = vi.fn();
       eventBus.on('test', handler);
 
-      await eventBus.emit('test', { blocked: true });
+      await eventBus.emit('test', { blocked: true }, 'test-sender');
       expect(handler).not.toHaveBeenCalled();
 
-      await eventBus.emit('test', { blocked: false });
+      await eventBus.emit('test', { blocked: false }, 'test-sender');
       expect(handler).toHaveBeenCalledTimes(1);
     });
 
@@ -142,7 +142,7 @@ describe('EventBus', () => {
       });
 
       eventBus.on('test', handler);
-      await eventBus.emit('test', {});
+      await eventBus.emit('test', {}, 'test-sender');
 
       expect(handler).toHaveBeenCalledTimes(1);
     });

@@ -21,6 +21,7 @@ import { EventBus } from '@core/ipc/event-bus';
 import { ProcessManager } from '@core/process/process-manager';
 import BootstrapLogger from '@core/logging/bootstrap-logger';
 import { Logger } from '@core/logging/logger';
+import { createPermissionChecker } from '@core/ipc/middlewares/permission-checker.middleware';
 
 /**
  * Boot Sequence - manages initialization order of kernel subsystems.
@@ -81,6 +82,29 @@ export class BootSequence {
 
     // Set audit logger for EventBus
     events.setAuditLogger(auditLogger);
+
+    // Add permission checker middleware
+    const permissionChecker = createPermissionChecker({
+      auditLogger,
+      getAppManifest: (sender: string) => {
+        // Extract app ID from sender string and get manifest
+        const appId = sender.startsWith('app:')
+          ? sender.substring(4)
+          : sender.startsWith('system:')
+            ? sender.substring(7)
+            : null;
+
+        if (appId) {
+          return appRegistry.getAppById(appId);
+        }
+        return undefined;
+      },
+    });
+
+    // Register permission middleware (runs before channel-specific handlers)
+    events.use(permissionChecker);
+
+    console.log('[BootSequence] Permission system initialized');
   }
 
   private async initVFS(): Promise<void> {

@@ -1,4 +1,5 @@
 import { User, SYSTEM_USERS } from './user';
+import { Role } from '../security/roles';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
 
 /**
@@ -18,6 +19,48 @@ export class UserManager {
    */
   async init(): Promise<void> {
     await this.loadUsers();
+
+    // Create default users if none exist
+    if (this.users.size === 0) {
+      await this.createDefaultUsers();
+    }
+  }
+
+  /**
+   * Create default system users
+   */
+  private async createDefaultUsers(): Promise<void> {
+    console.log('[UserManager] Creating default users');
+
+    // Root user (admin role)
+    await this.createUser({
+      uid: SYSTEM_USERS.ROOT,
+      username: 'root',
+      displayName: 'Administrator',
+      homeDir: '/root',
+      role: Role.ADMIN,
+      groups: ['root', 'admin', 'users'],
+    });
+
+    // Guest user (guest role)
+    await this.createUser({
+      uid: SYSTEM_USERS.GUEST,
+      username: 'guest',
+      displayName: 'Guest User',
+      homeDir: '/home/guest',
+      role: Role.GUEST,
+      groups: ['guests'],
+    });
+
+    // Default user (user role)
+    await this.createUser({
+      uid: this.getNextUid(),
+      username: 'user',
+      displayName: 'Default User',
+      homeDir: '/home/user',
+      role: Role.USER,
+      groups: ['users'],
+    });
   }
 
   /**
