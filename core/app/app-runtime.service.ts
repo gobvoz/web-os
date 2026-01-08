@@ -6,16 +6,38 @@ import { AppProcess } from './app-process';
 import { EventBus } from '@core/ipc/event-bus';
 import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { NotificationService } from '@core/notifications/notification.service';
+import {
+  ErrorRecoveryService,
+  DEFAULT_RECOVERY_POLICY,
+  SERVICE_RECOVERY_POLICY,
+  type RecoveryPolicy,
+} from './error-recovery.service';
 
 export class AppRuntimeService {
   private confirmedApps = new Set<string>();
   private confirmedLoaded = false;
   private readonly confirmedFile = '/system/config/confirmed-apps.json';
+  private errorRecovery?: ErrorRecoveryService;
 
   constructor(
     private kernel: Kernel,
     private loader: AppLoader,
   ) {}
+
+  /**
+   * Initialize error recovery system lazily
+   */
+  private async getErrorRecovery(): Promise<ErrorRecoveryService> {
+    if (!this.errorRecovery) {
+      const processes = await this.kernel.getService('processes');
+      const notifications = await this.kernel.getService('notifications');
+      const auditLogger = await this.kernel.getService('auditLogger');
+      const dialogs = await this.kernel.getService('dialogs');
+
+      this.errorRecovery = new ErrorRecoveryService(processes, notifications, auditLogger, dialogs);
+    }
+    return this.errorRecovery;
+  }
 
   private async ensureConfirmedLoaded() {
     if (this.confirmedLoaded) return;
@@ -161,6 +183,36 @@ export class AppRuntimeService {
 
     // creating app process with real pid
     appProcess = new AppProcess(pid, def, entry);
+
+    // Set up error handler with recovery
+    // Choose policy based on app type: services auto-restart, user apps require confirmation
+    const recoveryPolicy =
+      def.type === 'system' ? SERVICE_RECOVERY_POLICY : DEFAULT_RECOVERY_POLICY;
+
+    appProcess.setErrorHandler(async (error: Error) => {
+      const errorRecovery = await this.getErrorRecovery();
+      await errorRecovery.handleError(
+        {
+          pid,
+          appId: def.id,
+          appName: def.name,
+          error,
+          timestamp: Date.now(),
+        },
+        recoveryPolicy,
+        async () => {
+          // Restart function - kill old process and start new one
+          try {
+            processes.kill(pid);
+          } catch {
+            // Process may already be dead
+          }
+
+          // Start new instance
+          await this.startApp(def, payload);
+        },
+      );
+    });
 
     // creating sandbox API
     const sandbox = await createSandbox(this.kernel, pid, appProcess, def);

@@ -19,7 +19,9 @@ export interface AuditLogEntry {
     | 'rollback'
     | 'ipc:permission-denied'
     | 'ipc:app-permission-denied'
-    | 'ipc:sensitive-access';
+    | 'ipc:sensitive-access'
+    | 'app:error'
+    | 'system:error';
   path: string;
   allowed: boolean;
   reason?: string; // "Permission denied", "Protected path", etc.

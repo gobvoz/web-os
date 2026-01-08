@@ -24,6 +24,7 @@ import type { TaskbarSettingsService } from '../services/taskbar-settings.servic
 import type { DesktopSettingsService } from '../services/desktop-settings.service';
 import type { WorkAreaService } from '../ui/work-area.service';
 import type { WindowRenderer } from '../../ui/window-renderer';
+import type { GlobalErrorHandler } from '../app/global-error-handler';
 
 /**
  * Central registry of all system services with their types
@@ -54,6 +55,7 @@ export interface ServiceMap {
 
   // Security & Audit
   auditLogger: AuditLogger;
+  errorHandler: GlobalErrorHandler;
 
   // User Management
   currentUser: CurrentUserService;

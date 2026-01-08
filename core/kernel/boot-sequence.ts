@@ -22,6 +22,7 @@ import { ProcessManager } from '@core/process/process-manager';
 import BootstrapLogger from '@core/logging/bootstrap-logger';
 import { Logger } from '@core/logging/logger';
 import { createPermissionChecker } from '@core/ipc/middlewares/permission-checker.middleware';
+import { GlobalErrorHandler } from '@core/app/global-error-handler';
 
 /**
  * Boot Sequence - manages initialization order of kernel subsystems.
@@ -43,7 +44,8 @@ export class BootSequence {
     await this.initAppRuntime();
     await this.initAppRegistry();
 
-    await this.initUIServices(); // Phase 6: UI Subsystems
+    await this.initUIServices(); // Phase 6: UI Subsystems (includes notifications)
+    await this.initGlobalErrorHandler(); // Phase 6.5: Global Error Handler (depends on notifications)
     await this.initWindowRenderer(); // Phase 7: Window Renderer (final UI initialization)
     await this.wireServices(); // Phase 8: Wire services together
 
@@ -161,6 +163,16 @@ export class BootSequence {
   private async initAuditLogger(): Promise<void> {
     const auditLogger = new AuditLogger();
     this.kernel.services.registerInstance('auditLogger', auditLogger);
+  }
+
+  private async initGlobalErrorHandler(): Promise<void> {
+    const notifications = await this.kernel.getService<NotificationService>('notifications');
+    const auditLogger = await this.kernel.getService<AuditLogger>('auditLogger');
+
+    const errorHandler = new GlobalErrorHandler(notifications, auditLogger);
+    errorHandler.init();
+
+    this.kernel.services.registerInstance('errorHandler', errorHandler);
   }
 
   private async initAppLoader(): Promise<void> {

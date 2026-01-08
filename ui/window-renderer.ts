@@ -578,9 +578,25 @@ export class WindowRenderer {
       const ok = Button({ label: 'OK', variant: 'primary', onClick: () => close(true) });
       actions.push(ok);
     } else if (payload.type === 'confirm') {
-      const cancel = Button({ label: 'Cancel', variant: 'secondary', onClick: () => close(false) });
-      const ok = Button({ label: 'OK', variant: 'primary', onClick: () => close(true) });
+      const cancelText = payload.cancelText || 'Cancel';
+      const confirmText = payload.confirmText || 'OK';
+      const cancel = Button({
+        label: cancelText,
+        variant: 'secondary',
+        onClick: () => close(false),
+      });
+      const ok = Button({ label: confirmText, variant: 'primary', onClick: () => close(true) });
       actions.push(cancel, ok);
+
+      // Add timeout if specified
+      if (payload.timeout && payload.timeout > 0) {
+        setTimeout(() => {
+          // Auto-close with false if not already closed
+          if (document.getElementById(id)) {
+            close(false);
+          }
+        }, payload.timeout);
+      }
     } else if (payload.type === 'prompt') {
       const input = Input({
         type: 'text',

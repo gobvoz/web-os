@@ -132,5 +132,19 @@
         "write": ["/tmp/**"]
       }
     }
+  },
+  {
+    "id": "crash-test",
+    "name": "Crash Test",
+    "version": "1.0.0",
+    "description": "Test error handling and recovery system",
+    "entry": "main.js",
+    "icon": "crash-test.svg",
+    "permissions": {
+      "vfs": {
+        "read": ["/home/root/**"],
+        "write": ["/tmp/**"]
+      }
+    }
   }
 ]

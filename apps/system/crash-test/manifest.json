@@ -1,0 +1,21 @@
+{
+  "id": "crash-test",
+  "name": "Crash Test",
+  "version": "1.0.0",
+  "description": "Test error handling and recovery system",
+  "type": "system",
+  "icon": "crash-test.svg",
+  "entry": "main.js",
+  "permissions": {
+    "ipc": {
+      "allowedChannels": ["window:*", "kernel:get-current-user"]
+    }
+  },
+  "window": {
+    "title": "Crash Test",
+    "width": 500,
+    "height": 400,
+    "minWidth": 400,
+    "minHeight": 300
+  }
+}
