@@ -1,4 +1,4 @@
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import type { AppDefinitionExtended } from './app-validation';
 
 export interface InstallRecord {
@@ -21,7 +21,7 @@ export class AppRegistryPersistence {
   private readonly registryPath = '/system/config/app-registry.json';
   private readonly installsPath = '/system/config/install-jobs.json';
 
-  constructor(private vfs: IndexedDBVFS) {}
+  constructor(private vfs: VFSDriver) {}
 
   /**
    * Load app registry from VFS

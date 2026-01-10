@@ -1,7 +1,7 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
-export function createFindCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createFindCommand(vfs: VFSDriver): ShellCommand {
   return {
     name: 'find',
     description: 'Search for files in a directory hierarchy',

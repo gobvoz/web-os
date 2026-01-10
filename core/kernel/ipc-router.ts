@@ -3,7 +3,7 @@ import type { Kernel } from './kernel';
 import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { CurrentUserService } from '@core/user/current-user.service';
 import { TaskbarSettingsService } from '@core/services/taskbar-settings.service';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { WorkAreaService } from '@core/ui/work-area.service';
 import { DesktopSettingsService } from '@core/services/desktop-settings.service';
 import { ProcessManager } from '@core/process/process-manager';
@@ -144,7 +144,7 @@ export class IPCRouter {
   }
 
   private async registerVFSHandlers(): Promise<void> {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
 
     // VFS: stat
     this.events.on(IPC.VFS.Stat, async ({ path, responseChannel }) => {

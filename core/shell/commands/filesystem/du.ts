@@ -1,7 +1,7 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
-export function createDuCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createDuCommand(vfs: VFSDriver): ShellCommand {
   return {
     name: 'du',
     description: 'Estimate file space usage',

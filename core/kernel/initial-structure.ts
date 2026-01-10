@@ -1,12 +1,12 @@
 import type { Kernel } from './kernel';
 import { TarGzService } from '../archive/targz.service';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
 export async function ensureInitialStructure(kernel: Kernel) {
   // Try to obtain VFS; if not available, nothing to do
-  let vfs: IndexedDBVFS;
+  let vfs: VFSDriver;
   try {
-    vfs = await kernel.getService<IndexedDBVFS>('vfs');
+    vfs = await kernel.getService<VFSDriver>('vfs');
   } catch (err) {
     // VFS not available — caller should ensure VFS is initialized
     return;
@@ -99,7 +99,7 @@ export async function ensureInitialStructure(kernel: Kernel) {
  * Install apps from public/vfs-apps/*.tar.gz archives to VFS.
  * Each archive contains the full app folder structure.
  */
-async function installAppsFromPublic(vfs: IndexedDBVFS) {
+async function installAppsFromPublic(vfs: VFSDriver) {
   const tarGz = new TarGzService();
 
   // Load list of apps to install from public/apps-to-install.json

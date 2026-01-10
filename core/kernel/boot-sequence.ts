@@ -1,5 +1,6 @@
 import type { Kernel } from './kernel';
 import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { UserManager } from '@core/user/user-manager';
 import { CurrentUserService } from '@core/user/current-user.service';
 import { ShellService } from '@core/shell/shell.service';
@@ -123,7 +124,7 @@ export class BootSequence {
   }
 
   private async initUserManagement(): Promise<void> {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     const userManager = new UserManager(vfs);
     const currentUser = new CurrentUserService(userManager);
 
@@ -135,7 +136,7 @@ export class BootSequence {
   }
 
   private async initShell(): Promise<void> {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     const shell = new ShellService(vfs);
     registerBuiltInCommands(shell, vfs, this.kernel);
 
@@ -176,7 +177,7 @@ export class BootSequence {
   }
 
   private async initAppLoader(): Promise<void> {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     const appLoader = new AppLoader(vfs);
     this.kernel.services.registerInstance('appLoader', appLoader);
   }

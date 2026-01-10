@@ -1,8 +1,8 @@
 import { AppManifest } from './app-manifest.type';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
 export class AppLoader {
-  constructor(private vfs: IndexedDBVFS) {}
+  constructor(private vfs: VFSDriver) {}
 
   // ---------------------------------------------
   // ICON LOADING

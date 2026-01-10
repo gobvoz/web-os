@@ -3,7 +3,7 @@ import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { Kernel } from '../kernel/kernel';
 import { AppRegistry } from './app-registry';
 import { AuditLogger } from '../security/audit-logger';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import type { AppDefinition } from './app-definition';
 
 export class InstallerService {
@@ -18,7 +18,7 @@ export class InstallerService {
    * Install by reading manifest from VFS path (e.g. /apps/dev/{id}/manifest.json)
    */
   async installFromVFS(path: string, opts?: { source?: 'vfs' | 'download' | 'system' }) {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     try {
       // Input validation & normalization
       if (typeof path !== 'string' || path.trim() === '') {

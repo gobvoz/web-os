@@ -1,7 +1,7 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
-export function createMvCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createMvCommand(vfs: VFSDriver): ShellCommand {
   return {
     name: 'mv',
     description: 'Move/rename file or directory',

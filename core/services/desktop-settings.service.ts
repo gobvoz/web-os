@@ -1,4 +1,4 @@
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { Kernel } from '@core/kernel/kernel';
 import { CurrentUserService } from '@core/user/current-user.service';
 
@@ -38,7 +38,7 @@ export class DesktopSettingsService {
    */
   private async load() {
     try {
-      const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+      const vfs = await this.kernel.getService<VFSDriver>('vfs');
       const content = await vfs.readFile(this.settingsPath);
 
       if (content) {
@@ -64,7 +64,7 @@ export class DesktopSettingsService {
    * Save desktop settings to VFS
    */
   private async save() {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     await vfs.writeFile(this.settingsPath, JSON.stringify(this.settings, null, 2));
   }
 

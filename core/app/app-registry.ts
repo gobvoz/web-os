@@ -2,7 +2,7 @@ import { EventBus } from '@core/ipc/event-bus';
 import { IPC } from '@core/ipc/types/ipc-channels.type';
 import { Kernel } from '../kernel/kernel';
 import { AppRuntimeService } from './app-runtime.service';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { AppDefinition } from './app-definition';
 import { AppDefinitionExtended, AppValidation } from './app-validation';
 import { ManifestHasher } from './manifest-hasher';
@@ -30,7 +30,7 @@ export class AppRegistry {
   }
 
   async init() {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
 
     // Initialize persistence and install manager
     this.persistence = new AppRegistryPersistence(vfs);

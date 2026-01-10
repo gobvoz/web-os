@@ -1,4 +1,4 @@
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import type { Kernel } from '@core/kernel/kernel';
 import type { AppRegistry } from '@core/app/app-registry';
 import type { AppRuntimeService } from '@core/app/app-runtime.service';
@@ -33,11 +33,11 @@ export interface ShellResult {
 
 export class ShellService {
   private commands = new Map<string, ShellCommand>();
-  private vfs: IndexedDBVFS;
+  private vfs: VFSDriver;
   private kernel?: Kernel;
   private cwd: string = '/'; // Current working directory
 
-  constructor(vfs: IndexedDBVFS, kernel?: Kernel) {
+  constructor(vfs: VFSDriver, kernel?: Kernel) {
     this.vfs = vfs;
     this.kernel = kernel;
   }
@@ -115,7 +115,11 @@ export class ShellService {
               if (app) {
                 const pid = await runtime.startApp(app, { args: cmdArgs });
                 if (pid) {
-                  lastResult = { stdout: `Launched ${app.name} (pid ${pid})`, stderr: '', exitCode: 0 };
+                  lastResult = {
+                    stdout: `Launched ${app.name} (pid ${pid})`,
+                    stderr: '',
+                    exitCode: 0,
+                  };
                 } else {
                   lastResult = { stdout: '', stderr: `Failed to launch ${cmdName}`, exitCode: 1 };
                 }
@@ -234,7 +238,7 @@ export class ShellService {
   /**
    * Get VFS instance (for commands to use)
    */
-  getVFS(): IndexedDBVFS {
+  getVFS(): VFSDriver {
     return this.vfs;
   }
 

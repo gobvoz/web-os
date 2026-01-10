@@ -1,6 +1,6 @@
 import { User, SYSTEM_USERS } from './user';
 import { Role } from '../security/roles';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
 /**
  * UserManager
@@ -11,7 +11,7 @@ export class UserManager {
   private usersByName = new Map<string, User>();
   private nextUid = 1001; // After system users
 
-  constructor(private vfs: IndexedDBVFS) {}
+  constructor(private vfs: VFSDriver) {}
 
   /**
    * Initialize user manager

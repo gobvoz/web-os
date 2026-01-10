@@ -1,14 +1,6 @@
-export interface VFSRecord {
-  path: string;
-  name?: string;
-  parent?: string;
-  type: 'file' | 'dir';
-  content?: Uint8Array | string | null;
-  createdAt: number;
-  modifiedAt: number;
-}
+import { VFSDriver, VFSRecord } from './vfs-driver.interface';
 
-export class IndexedDBVFS {
+export class IndexedDBVFS implements VFSDriver {
   private db!: IDBDatabase;
 
   constructor(private dbName: string) {}

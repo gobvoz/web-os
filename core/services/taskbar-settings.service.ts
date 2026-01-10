@@ -1,4 +1,4 @@
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { Kernel } from '@core/kernel/kernel';
 import { CurrentUserService } from '@core/user/current-user.service';
 
@@ -26,7 +26,7 @@ export class TaskbarSettingsService {
    * Load taskbar settings from VFS
    */
   private async load() {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
 
     // Read from the user's VFS.
     try {
@@ -50,7 +50,7 @@ export class TaskbarSettingsService {
    * Save taskbar settings to VFS
    */
   private async save() {
-    const vfs = await this.kernel.getService<IndexedDBVFS>('vfs');
+    const vfs = await this.kernel.getService<VFSDriver>('vfs');
     const settings = {
       pinnedApps: this.pinnedApps,
     };

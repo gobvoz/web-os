@@ -1,4 +1,4 @@
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import type { Kernel } from '@core/kernel/kernel';
 import type { ShellService } from '../shell.service';
 
@@ -87,11 +87,7 @@ import { createTopCommand } from './process/top';
 /**
  * Register all built-in shell commands
  */
-export function registerBuiltInCommands(
-  shell: ShellService,
-  vfs: IndexedDBVFS,
-  kernel: Kernel,
-): void {
+export function registerBuiltInCommands(shell: ShellService, vfs: VFSDriver, kernel: Kernel): void {
   // File system commands
   shell.registerCommand(createCdCommand(shell, vfs));
   shell.registerCommand(createLsCommand(vfs));

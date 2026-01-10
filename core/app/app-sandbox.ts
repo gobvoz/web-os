@@ -1,7 +1,7 @@
 import { Signal } from '@ui/framework/reactive';
 import { Kernel } from '../kernel/kernel';
 import { Scheduler } from '../kernel/scheduler';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import { ShellService } from '@core/shell/shell.service';
 import { AppDefinition } from './app-definition';
 import { AppProcess } from './app-process';
@@ -17,7 +17,7 @@ export async function createSandbox(
   appDef?: AppDefinition,
 ) {
   const events = await kernel.getService<any>('events');
-  const vfs = await kernel.getService<IndexedDBVFS>('vfs');
+  const vfs = await kernel.getService<VFSDriver>('vfs');
   const scheduler = await kernel.getService<Scheduler>('scheduler');
   const shell = await kernel.getService<ShellService>('shell');
   const auditLogger = await kernel.getService<AuditLogger>('auditLogger');

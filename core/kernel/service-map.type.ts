@@ -15,7 +15,7 @@ import type { CurrentUserService } from '../user/current-user.service';
 import type { UserManager } from '../user/user-manager';
 import type { Logger } from '../logging/logger';
 import type { BootstrapLogger } from '../logging/bootstrap-logger';
-import type { IndexedDBVFS } from '../vfs/indexeddb-vfs';
+import type { VFSDriver } from '../vfs/vfs-driver.interface';
 import type { WindowManagerService } from '../ui/window-manager.service';
 import type { DialogService } from '../ui/dialog.service';
 import type { NotificationService } from '../notifications/notification.service';
@@ -32,7 +32,7 @@ import type { GlobalErrorHandler } from '../app/global-error-handler';
  * Usage:
  * ```typescript
  * const events = await kernel.getService('events'); // Type: EventBus
- * const vfs = await kernel.getService('vfs');       // Type: IndexedDBVFS
+ * const vfs = await kernel.getService('vfs');       // Type: VFSDriver
  * ```
  *
  * Benefits:
@@ -66,7 +66,7 @@ export interface ServiceMap {
   bootstrapLogger: BootstrapLogger;
 
   // File System
-  vfs: IndexedDBVFS;
+  vfs: VFSDriver;
 
   // UI Services
   windows: WindowManagerService;

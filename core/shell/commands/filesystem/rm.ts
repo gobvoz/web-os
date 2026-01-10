@@ -1,7 +1,7 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
-export function createRmCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createRmCommand(vfs: VFSDriver): ShellCommand {
   return {
     name: 'rm',
     description: 'Remove files or directories',

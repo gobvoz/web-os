@@ -1,7 +1,7 @@
 import { Kernel } from '@core/kernel/kernel';
 import { EventBus } from '@core/ipc/event-bus';
 import { IPC } from '@core/ipc/types/ipc-channels.type';
-import { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import '@ui/styles/components.css';
 
 async function bootstrap() {
@@ -9,7 +9,7 @@ async function bootstrap() {
   await kernel.boot();
 
   const events = await kernel.getService<EventBus>('events');
-  const vfs = await kernel.getService<IndexedDBVFS>('vfs');
+  const vfs = await kernel.getService<VFSDriver>('vfs');
 
   // Load autorun apps from VFS
   let list: string[] | null = null;

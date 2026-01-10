@@ -1,5 +1,5 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 
 function normalizePath(base: string, target: string): string {
   if (!target) return base;
@@ -17,7 +17,7 @@ function normalizePath(base: string, target: string): string {
   return '/' + out.join('/');
 }
 
-export function createCpCommand(vfs: IndexedDBVFS): ShellCommand {
+export function createCpCommand(vfs: VFSDriver): ShellCommand {
   return {
     name: 'cp',
     description: 'Copy file or directory',

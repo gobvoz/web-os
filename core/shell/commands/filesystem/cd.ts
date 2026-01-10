@@ -1,5 +1,5 @@
 import type { ShellCommand, ShellCommandOptions, ShellResult } from '../../shell.service';
-import type { IndexedDBVFS } from '@core/vfs/indexeddb-vfs';
+import type { VFSDriver } from '@core/vfs/vfs-driver.interface';
 import type { ShellService } from '../../shell.service';
 
 function normalizePath(base: string, target: string): string {
@@ -18,7 +18,7 @@ function normalizePath(base: string, target: string): string {
   return '/' + out.join('/');
 }
 
-export function createCdCommand(shell: ShellService, vfs: IndexedDBVFS): ShellCommand {
+export function createCdCommand(shell: ShellService, vfs: VFSDriver): ShellCommand {
   return {
     name: 'cd',
     description: 'Change current directory',
