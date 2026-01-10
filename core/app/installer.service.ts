@@ -68,6 +68,16 @@ export class InstallerService {
         throw new Error(msg);
       }
 
+      // Validate manifest structure before installation
+      // This ensures the manifest has all required fields and correct types
+      try {
+        await this.registry.validateManifest(manifest);
+      } catch (validationError: any) {
+        const msg = `Manifest validation failed: ${validationError.message}`;
+        this.events.emit(IPC.Installer.Failed, { path: manifestPath, reason: msg }, 'kernel');
+        throw new Error(msg);
+      }
+
       const appId = manifest.id;
       // Try to copy the whole app folder from the provided VFS path into the runtime apps folder
       // so that runtime lookups that expect files under /apps/{user|system}/{id} will succeed.

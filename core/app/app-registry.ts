@@ -192,4 +192,15 @@ export class AppRegistry {
   getAppsForFileType(fileType: string): AppDefinitionExtended[] {
     return this.apps.filter(app => app.extensions?.includes(fileType));
   }
+
+  /**
+   * Validates manifest structure
+   * Throws error if validation fails
+   */
+  async validateManifest(manifest: unknown): Promise<void> {
+    const result = this.validation.validateManifest(manifest);
+    if (!result.valid) {
+      throw new Error(result.error || 'Invalid manifest');
+    }
+  }
 }
