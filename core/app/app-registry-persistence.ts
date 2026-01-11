@@ -46,6 +46,58 @@ export class AppRegistryPersistence {
   }
 
   /**
+   * Verify integrity of all apps in registry
+   * Returns list of apps with integrity violations
+   */
+  async verifyRegistryIntegrity(
+    apps: AppDefinitionExtended[],
+    hasher: {
+      verify: (manifest: any, hash: string) => Promise<boolean>;
+      hash: (manifest: any) => Promise<string>;
+    },
+  ): Promise<{
+    valid: AppDefinitionExtended[];
+    invalid: AppDefinitionExtended[];
+    updated: AppDefinitionExtended[];
+  }> {
+    const valid: AppDefinitionExtended[] = [];
+    const invalid: AppDefinitionExtended[] = [];
+    const updated: AppDefinitionExtended[] = [];
+
+    for (const app of apps) {
+      if (!app.manifestHash) {
+        // No hash stored - compute and store it
+        console.info(`[AppRegistry] Computing hash for ${app.id} (first time or missing)`);
+        try {
+          const manifestHash = await hasher.hash(app as any);
+          const updatedApp = { ...app, manifestHash };
+          valid.push(updatedApp);
+          updated.push(updatedApp);
+        } catch (error) {
+          console.error(`[AppRegistry] Failed to compute hash for ${app.id}:`, error);
+          invalid.push(app);
+        }
+        continue;
+      }
+
+      try {
+        const isValid = await hasher.verify(app as any, app.manifestHash);
+        if (isValid) {
+          valid.push(app);
+        } else {
+          console.error(`[AppRegistry] Integrity check failed for ${app.id}`);
+          invalid.push(app);
+        }
+      } catch (error) {
+        console.error(`[AppRegistry] Error verifying ${app.id}:`, error);
+        invalid.push(app);
+      }
+    }
+
+    return { valid, invalid, updated };
+  }
+
+  /**
    * Save app registry to VFS
    */
   async saveRegistry(apps: AppDefinitionExtended[]): Promise<void> {

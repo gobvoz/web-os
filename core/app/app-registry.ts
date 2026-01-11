@@ -42,7 +42,46 @@ export class AppRegistry {
     );
 
     // Load apps from VFS
-    this.apps = await this.persistence.loadRegistry();
+    const loadedApps = await this.persistence.loadRegistry();
+
+    // Verify integrity of all loaded apps
+    const { valid, invalid, updated } = await this.persistence.verifyRegistryIntegrity(
+      loadedApps,
+      this.hasher,
+    );
+
+    // Only load apps that passed integrity check
+    this.apps = valid;
+
+    // Save registry if any apps had hashes computed
+    if (updated.length > 0) {
+      console.log(
+        '[AppRegistry] Computed hashes for:',
+        updated.map(a => a.id),
+      );
+      await this.persistence.saveRegistry(this.apps);
+    }
+
+    // Report integrity violations
+    if (invalid.length > 0) {
+      console.error(
+        '[AppRegistry] Integrity check failed for apps:',
+        invalid.map(a => a.id),
+      );
+
+      // Emit event for each compromised app
+      for (const app of invalid) {
+        this.events.emit(
+          IPC.App.Error,
+          {
+            appId: app.id,
+            error: 'Manifest integrity violation detected. App will not be loaded.',
+          },
+          'kernel',
+        );
+      }
+    }
+
     await this.installManager.init();
 
     console.log(
@@ -156,6 +195,24 @@ export class AppRegistry {
     if (!app) {
       console.error('[AppRegistry] No application found with id:', actualId);
       return;
+    }
+
+    // Verify manifest integrity before starting
+    if (app.manifestHash) {
+      try {
+        await this.hasher.ensureIntegrity(app as AppDefinition, app.manifestHash);
+      } catch (error: any) {
+        console.error('[AppRegistry] Manifest integrity check failed:', error.message);
+        this.events.emit(
+          IPC.App.Error,
+          {
+            appId: app.id,
+            error: 'Manifest integrity violation. Please reinstall the application.',
+          },
+          'kernel',
+        );
+        return;
+      }
     }
 
     await this.runtime.startApp(app, payload);
