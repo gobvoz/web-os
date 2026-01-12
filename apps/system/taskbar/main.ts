@@ -62,27 +62,32 @@ export default function Taskbar(api: {
 
   // Initialize taskbar with pinned apps
   api.ipc.on('kernel:taskbar:pinned-apps-response', (pinnedAppIds: string[]) => {
-    pinnedAppIds.forEach(appId => {
+    // Collect all icon loading promises
+    const iconPromises = pinnedAppIds.map(appId => {
       const app = allApps.find(a => a.id === appId);
       if (app) {
-        loadIconUrl(app.icon).then(icon => {
+        return loadIconUrl(app.icon).then(icon => {
+          // Check if item already exists to preserve windows
+          const existingItem = items.get(app.id);
           items.set(app.id, {
             appId: app.id,
             appName: app.name,
             icon,
-            windows: [],
+            windows: existingItem?.windows || [], // Preserve existing windows
             pinned: true,
-            lastFocusedWindowIndex: 0,
+            lastFocusedWindowIndex: existingItem?.lastFocusedWindowIndex || 0,
           });
-          render();
         });
       }
+      return Promise.resolve();
     });
+
+    // Render only once after all icons loaded
+    Promise.all(iconPromises).then(() => render());
 
     // After pinned apps loaded, request existing windows
     const existingWindowsChannel = `taskbar:existing-windows-${Date.now()}`;
     api.ipc.on(existingWindowsChannel, (windows: any[]) => {
-      console.log('[Taskbar] Existing windows:', windows);
       windows.forEach(win => {
         if (win.appId) {
           let item = items.get(win.appId);
@@ -416,12 +421,9 @@ export default function Taskbar(api: {
   taskbar.appendChild(userIndicator);
 
   // Listen for current user info
-  api.ipc.systemOn(
-    'kernel:current-user-info',
-    (userInfo: { username: string; isAdmin: boolean }) => {
-      userIndicator.textContent = userInfo.username;
-    },
-  );
+  api.ipc.on('kernel:current-user-info', (userInfo: { username: string; isAdmin: boolean }) => {
+    userIndicator.textContent = userInfo.username;
+  });
 
   // Request current user info
   api.ipc.send('kernel:get-current-user', {});

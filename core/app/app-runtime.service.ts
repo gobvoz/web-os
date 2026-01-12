@@ -217,6 +217,19 @@ export class AppRuntimeService {
     // creating sandbox API
     const sandbox = await createSandbox(this.kernel, pid, appProcess, def);
 
+    // Update stop handler to cleanup IPC subscriptions
+    const processRef = processes.list().find((p: any) => p.pid === pid);
+    if (processRef) {
+      const originalStop = processRef.stop;
+      processRef.stop = () => {
+        // Cleanup IPC subscriptions before destroying
+        if ((sandbox as any).__cleanup) {
+          (sandbox as any).__cleanup();
+        }
+        originalStop();
+      };
+    }
+
     // starting the app process
     appProcess.start(sandbox, payload);
 

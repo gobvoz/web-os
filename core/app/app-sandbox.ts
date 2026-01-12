@@ -71,7 +71,10 @@ export async function createSandbox(
   const isSystemApp = appDef?.system === true;
   const isManifestPath = (p: string) => /^\/apps\/[a-z]+\/[a-z0-9-]+\/manifest\.json$/.test(p);
 
-  return {
+  // Track IPC subscriptions for automatic cleanup
+  const ipcSubscriptions: Array<{ channel: string; callback: (data: any) => void }> = [];
+
+  const sandbox = {
     ipc: {
       // Channel constants for type-safe IPC (app can import these)
       channels: IPC,
@@ -82,11 +85,8 @@ export async function createSandbox(
       on: (channel: string, callback: (data: any) => void) => {
         const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
         events.on(channel, callback, sender);
-      },
-      // TODO: remove this (only for system apps)
-      systemOn: (channel: string, callback: (data: any) => void) => {
-        const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
-        events.on(channel, callback, sender);
+        // Track subscription for cleanup
+        ipcSubscriptions.push({ channel, callback });
       },
     },
 
@@ -426,4 +426,15 @@ export async function createSandbox(
 
     Signal,
   };
+
+  // Internal method for system to cleanup IPC subscriptions
+  (sandbox as any).__cleanup = () => {
+    const sender = appDef && appDef.system ? `system:${appDef.id}` : `app:${pid}`;
+    ipcSubscriptions.forEach(({ channel, callback }) => {
+      events.off(channel, callback, sender);
+    });
+    ipcSubscriptions.length = 0; // Clear array
+  };
+
+  return sandbox;
 }
