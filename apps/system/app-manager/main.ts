@@ -19,6 +19,9 @@ export default function AppManager(api: {
       content: HTMLElement;
     }) => void;
   };
+  vfs: {
+    getFileUrl: (path: string) => Promise<string>;
+  };
 }) {
   // ------------------------------
   // UI Setup
@@ -106,18 +109,14 @@ export default function AppManager(api: {
 
     // Icon image
     const iconImg = document.createElement('img');
-    iconImg.src = app.icon || '/icons/default.svg';
     iconImg.alt = app.name;
     iconImg.style.width = '48px';
     iconImg.style.height = '48px';
     iconImg.style.objectFit = 'contain';
 
-    // Fallback to default icon on error
-    iconImg.onerror = () => {
-      if (iconImg.src !== '/icons/default.svg') {
-        iconImg.src = '/icons/default.svg';
-      }
-    };
+    api.vfs.getFileUrl(app.icon).then(url => {
+      iconImg.src = url;
+    });
 
     iconContainer.appendChild(iconImg);
 

@@ -9,7 +9,13 @@ interface TaskbarItem {
   lastFocusedWindowIndex: number; // Track which window was focused last
 }
 
-export default function Taskbar(api: any) {
+export default function Taskbar(api: {
+  ipc: any;
+  vfs: {
+    getFileUrl: (path: string) => Promise<string>;
+  };
+  onDestroy: (callback: () => void) => void;
+}) {
   const taskbar = document.createElement('div');
   taskbar.id = 'taskbar';
   taskbar.className = 'taskbar';
@@ -24,6 +30,15 @@ export default function Taskbar(api: any) {
 
   // State: Map of appId -> TaskbarItem
   const items = new Map<string, TaskbarItem>();
+
+  async function loadIconUrl(iconPath: string | undefined): Promise<string> {
+    if (!iconPath) return '/icons/default.svg';
+    try {
+      return await api.vfs.getFileUrl(iconPath);
+    } catch {
+      return '/icons/default.svg';
+    }
+  }
 
   // Register taskbar area in WorkArea service
   api.ipc.send('workarea:register', {
@@ -50,20 +65,23 @@ export default function Taskbar(api: any) {
     pinnedAppIds.forEach(appId => {
       const app = allApps.find(a => a.id === appId);
       if (app) {
-        items.set(app.id, {
-          appId: app.id,
-          appName: app.name,
-          icon: app.icon || '/icons/default.svg',
-          windows: [],
-          pinned: true,
-          lastFocusedWindowIndex: 0,
+        loadIconUrl(app.icon).then(icon => {
+          items.set(app.id, {
+            appId: app.id,
+            appName: app.name,
+            icon,
+            windows: [],
+            pinned: true,
+            lastFocusedWindowIndex: 0,
+          });
+          render();
         });
       }
     });
 
     // After pinned apps loaded, request existing windows
     const existingWindowsChannel = `taskbar:existing-windows-${Date.now()}`;
-    api.ipc.systemOn(existingWindowsChannel, (windows: any[]) => {
+    api.ipc.on(existingWindowsChannel, (windows: any[]) => {
       console.log('[Taskbar] Existing windows:', windows);
       windows.forEach(win => {
         if (win.appId) {
@@ -73,7 +91,7 @@ export default function Taskbar(api: any) {
             item = {
               appId: win.appId,
               appName: win.appName,
-              icon: win.appIcon || '/icons/default.svg',
+              icon: win.appIcon,
               windows: [],
               pinned: false,
               lastFocusedWindowIndex: 0,
@@ -101,20 +119,22 @@ export default function Taskbar(api: any) {
   });
 
   // React to pin/unpin updates from kernel so Taskbar updates live
-  if (typeof api.ipc.systemOn === 'function') {
-    api.ipc.systemOn('kernel:taskbar:app-pinned', (payload: { appId: string }) => {
+  if (typeof api.ipc.on === 'function') {
+    api.ipc.on('kernel:taskbar:app-pinned', (payload: { appId: string }) => {
       const { appId } = payload;
       const app = allApps.find(a => a.id === appId);
       if (app && !items.has(appId)) {
-        items.set(appId, {
-          appId: app.id,
-          appName: app.name,
-          icon: app.icon || '/icons/default.svg',
-          windows: [],
-          pinned: true,
-          lastFocusedWindowIndex: 0,
+        loadIconUrl(app.icon).then(icon => {
+          items.set(appId, {
+            appId: app.id,
+            appName: app.name,
+            icon,
+            windows: [],
+            pinned: true,
+            lastFocusedWindowIndex: 0,
+          });
+          render();
         });
-        render();
       } else if (items.has(appId)) {
         const it = items.get(appId)!;
         it.pinned = true;
@@ -122,7 +142,7 @@ export default function Taskbar(api: any) {
       }
     });
 
-    api.ipc.systemOn('kernel:taskbar:app-unpinned', (payload: { appId: string }) => {
+    api.ipc.on('kernel:taskbar:app-unpinned', (payload: { appId: string }) => {
       const { appId } = payload;
       const item = items.get(appId);
       if (!item) return;
@@ -148,7 +168,7 @@ export default function Taskbar(api: any) {
       item = {
         appId,
         appName,
-        icon: appIcon || '/icons/default.svg',
+        icon: appIcon,
         windows: [],
         pinned: false,
         lastFocusedWindowIndex: 0,
@@ -221,16 +241,19 @@ export default function Taskbar(api: any) {
       iconContainer.className = 'taskbar_icon-container';
 
       const iconImg = document.createElement('img');
-      iconImg.src = item.icon || '/icons/default.svg';
       iconImg.alt = item.appName;
       iconImg.className = 'taskbar_icon-image';
 
-      // Fallback to default icon on error
-      iconImg.onerror = () => {
-        if (iconImg.src !== '/icons/default.svg') {
-          iconImg.src = '/icons/default.svg';
-        }
-      };
+      // TODO: move it to preload icons when adding to items map
+      // If icon is already a data URL or http URL, use it directly
+      if (item.icon.startsWith('data:') || item.icon.startsWith('http')) {
+        iconImg.src = item.icon;
+      } else {
+        // Otherwise convert from VFS path
+        api.vfs.getFileUrl(item.icon).then(url => {
+          iconImg.src = url;
+        });
+      }
 
       iconContainer.appendChild(iconImg);
       button.appendChild(iconContainer);

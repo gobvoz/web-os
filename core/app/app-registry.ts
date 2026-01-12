@@ -44,6 +44,9 @@ export class AppRegistry {
     // Load apps from VFS
     const loadedApps = await this.persistence.loadRegistry();
 
+    // Resolve icon paths for all loaded apps (in case old data has short paths)
+    loadedApps.forEach(app => this.validation.resolveIconPath(app));
+
     // Verify integrity of all loaded apps
     const { valid, invalid, updated } = await this.persistence.verifyRegistryIntegrity(
       loadedApps,

@@ -17,6 +17,9 @@ export default function Desktop(api: {
     send: (channel: string, data?: unknown) => void;
     on: (channel: string, callback: (data: unknown) => void) => void;
   };
+  vfs: {
+    getFileUrl: (path: string | undefined) => Promise<string>;
+  };
   onDestroy: (callback: () => void) => void;
 }) {
   const container = document.createElement('div');
@@ -80,14 +83,10 @@ export default function Desktop(api: {
     // Icon image
     const img = document.createElement('img');
     img.className = '.desktop-icon__img';
-    img.src = app.icon || '/icons/default.svg';
 
-    // Fallback to default icon if image fails to load
-    img.onerror = () => {
-      if (img.src !== '/icons/default.svg') {
-        img.src = '/icons/default.svg';
-      }
-    };
+    api.vfs.getFileUrl(app.icon).then(url => {
+      img.src = url;
+    });
 
     // Label
     const label = document.createElement('div');

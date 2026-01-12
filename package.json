@@ -23,6 +23,8 @@
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
+    "build-app": "node tools/scripts/build-app.cjs",
+    "build-all-apps": "node tools/scripts/build-all-apps.cjs",
     "ci": "npm run type-check && npm run lint && npm run format && npm run test && npm run build"
   },
   "dependencies": {
