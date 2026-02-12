@@ -110,7 +110,11 @@ export async function createSandbox(
             id,
             appId: appDef?.id,
             appName: appDef?.name,
-            appIcon: appDef?.icon,
+            appIcon: appDef?.icon
+              ? appDef.icon.startsWith('/')
+                ? appDef.icon
+                : `/apps/${appDef.id}/${appDef.icon}`
+              : undefined,
             ...windowSettings,
             content: state.value,
           },

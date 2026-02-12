@@ -96,12 +96,17 @@ export default function Taskbar(api: {
             item = {
               appId: win.appId,
               appName: win.appName,
-              icon: win.appIcon,
+              icon: '/icons/default.svg',
               windows: [],
               pinned: false,
               lastFocusedWindowIndex: 0,
             };
             items.set(win.appId, item);
+            // Load icon asynchronously
+            loadIconUrl(win.appIcon).then(icon => {
+              item!.icon = icon;
+              render();
+            });
           }
 
           // Check if window already exists (avoid duplicates)
@@ -173,12 +178,17 @@ export default function Taskbar(api: {
       item = {
         appId,
         appName,
-        icon: appIcon,
+        icon: '/icons/default.svg',
         windows: [],
         pinned: false,
         lastFocusedWindowIndex: 0,
       };
       items.set(appId, item);
+      // Load icon asynchronously
+      loadIconUrl(appIcon).then(icon => {
+        item!.icon = icon;
+        render();
+      });
     }
 
     // Check if window already exists (avoid duplicates)
