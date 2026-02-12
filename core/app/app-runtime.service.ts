@@ -235,4 +235,89 @@ export class AppRuntimeService {
 
     return pid;
   }
+
+  /**
+   * Start an app from an arbitrary VFS path (dev mode).
+   * Loads entry and styles from basePath instead of /apps/<id>/.
+   * Does NOT require the app to be registered in the registry.
+   */
+  async startAppFromPath(
+    basePath: string,
+    manifest: AppDefinition,
+    payload?: any,
+  ): Promise<number | null> {
+    // Resolve icon to absolute VFS path
+    const def: AppDefinition = {
+      ...manifest,
+      icon: manifest.icon
+        ? manifest.icon.startsWith('/')
+          ? manifest.icon
+          : `${basePath}/${manifest.icon}`
+        : undefined,
+    };
+
+    // Permission check
+    await this.ensureConfirmedLoaded();
+    const needsWarning = this.checkBroadPermissions(def);
+    if (needsWarning && !this.confirmedApps.has(def.id)) {
+      const confirmed = await this.showPermissionWarning(def);
+      if (!confirmed) return null;
+      this.confirmedApps.add(def.id);
+      await this.persistConfirmed();
+    }
+
+    // Load entry from custom path
+    const entry = await this.loader.loadFromPath(basePath, def);
+
+    // Load styles from custom path
+    let cleanupStyles: (() => void) | null = null;
+    if (def.styles && Array.isArray(def.styles) && def.styles.length > 0) {
+      cleanupStyles = await this.loader.loadStylesFromPath(basePath, def.id, def.styles);
+    }
+
+    const processes = await this.kernel.getService<any>('processes');
+    let appProcess: AppProcess | null = null;
+
+    const pid = processes.startProcess({
+      name: def.name,
+      appId: def.id,
+      status: 'running',
+      start() {},
+      stop() {
+        appProcess?.destroy();
+        if (cleanupStyles) cleanupStyles();
+      },
+    });
+
+    appProcess = new AppProcess(pid, def, entry);
+
+    appProcess.setErrorHandler(async (error: Error) => {
+      const errorRecovery = await this.getErrorRecovery();
+      await errorRecovery.handleError(
+        { pid, appId: def.id, appName: def.name, error, timestamp: Date.now() },
+        DEFAULT_RECOVERY_POLICY,
+        async () => {
+          try {
+            processes.kill(pid);
+          } catch {}
+          await this.startAppFromPath(basePath, manifest, payload);
+        },
+      );
+    });
+
+    const sandbox = await createSandbox(this.kernel, pid, appProcess, def);
+
+    // IPC cleanup on stop
+    const processRef = processes.list().find((p: any) => p.pid === pid);
+    if (processRef) {
+      const originalStop = processRef.stop;
+      processRef.stop = () => {
+        if ((sandbox as any).__cleanup) (sandbox as any).__cleanup();
+        originalStop();
+      };
+    }
+
+    appProcess.start(sandbox, payload);
+    return pid;
+  }
 }

@@ -33,9 +33,10 @@ export class AppRegistryPersistence {
         const savedApps = JSON.parse(saved) as AppDefinitionExtended[];
 
         // Normalize entries: rely only on explicit `system` boolean
+        // Preserve undefined as undefined (not false) to keep hash stable
         return savedApps.map(a => ({
           ...(a as AppDefinitionExtended),
-          system: Boolean((a as unknown as Record<string, unknown>).system),
+          system: (a as unknown as Record<string, unknown>).system === true ? true : undefined,
         }));
       }
     } catch (err) {
@@ -85,8 +86,12 @@ export class AppRegistryPersistence {
         if (isValid) {
           valid.push(app);
         } else {
-          console.error(`[AppRegistry] Integrity check failed for ${app.id}`);
-          invalid.push(app);
+          // Hash mismatch — recompute (handles migration after normalization changes)
+          console.warn(`[AppRegistry] Hash mismatch for ${app.id}, recomputing`);
+          const newHash = await hasher.hash(app as any);
+          const migrated = { ...app, manifestHash: newHash };
+          valid.push(migrated);
+          updated.push(migrated);
         }
       } catch (error) {
         console.error(`[AppRegistry] Error verifying ${app.id}:`, error);

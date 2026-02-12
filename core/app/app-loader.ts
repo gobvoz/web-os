@@ -101,6 +101,51 @@ export class AppLoader {
     throw new Error(`Entrypoint not found for app "${manifest.id}" at ${entryPath}`);
   }
 
+  /**
+   * Load app entrypoint from an arbitrary VFS path (dev mode / user apps).
+   * Instead of looking in /apps/<id>/, loads from the given basePath.
+   */
+  async loadFromPath(basePath: string, manifest: AppManifest): Promise<(api: any) => void> {
+    const entryPath = `${basePath}/${manifest.entry}`;
+
+    const code = await this.vfs.readFile(entryPath);
+    if (!code) {
+      throw new Error(`Entrypoint not found at ${entryPath}`);
+    }
+
+    return this.loadFromString(code, manifest.id);
+  }
+
+  /**
+   * Load app styles from an arbitrary VFS path.
+   * Returns cleanup function to remove styles.
+   */
+  async loadStylesFromPath(
+    basePath: string,
+    appId: string,
+    styles: string[] = [],
+  ): Promise<() => void> {
+    const styleElements: HTMLStyleElement[] = [];
+
+    for (const stylePath of styles) {
+      const fullPath = `${basePath}/${stylePath}`;
+      const css = await this.vfs.readFile(fullPath);
+
+      if (css) {
+        const cssText = typeof css === 'string' ? css : new TextDecoder().decode(css);
+        const style = document.createElement('style');
+        style.textContent = cssText;
+        style.dataset.app = appId;
+        document.head.appendChild(style);
+        styleElements.push(style);
+      }
+    }
+
+    return () => {
+      styleElements.forEach(el => el.remove());
+    };
+  }
+
   // ---------------------------------------------
   // STYLES LOADING
   // ---------------------------------------------

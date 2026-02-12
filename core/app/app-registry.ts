@@ -44,9 +44,6 @@ export class AppRegistry {
     // Load apps from VFS
     const loadedApps = await this.persistence.loadRegistry();
 
-    // Resolve icon paths for all loaded apps (in case old data has short paths)
-    loadedApps.forEach(app => this.validation.resolveIconPath(app));
-
     // Verify integrity of all loaded apps
     const { valid, invalid, updated } = await this.persistence.verifyRegistryIntegrity(
       loadedApps,
@@ -154,7 +151,18 @@ export class AppRegistry {
    * Get manifest from registry (authoritative source)
    */
   getManifest(appId: string): AppDefinitionExtended | undefined {
-    return this.apps.find(a => a.id === appId);
+    const app = this.apps.find(a => a.id === appId);
+    return app ? this.withResolvedIcon(app) : undefined;
+  }
+
+  /**
+   * Returns a copy of the app definition with the icon path resolved
+   * to a full VFS path. The original stored manifest is never mutated,
+   * so the hash stays stable.
+   */
+  private withResolvedIcon(app: AppDefinitionExtended): AppDefinitionExtended {
+    if (!app.icon || app.icon.startsWith('/')) return { ...app };
+    return { ...app, icon: `/apps/${app.id}/${app.icon}` };
   }
 
   // --------------------------
@@ -232,7 +240,6 @@ export class AppRegistry {
       throw new Error(validation.error);
     }
 
-    this.validation.resolveIconPath(appDef);
     this.apps.push(appDef);
     await this.persistence.saveRegistry(this.apps);
   }
@@ -242,11 +249,12 @@ export class AppRegistry {
   // --------------------------
 
   getInstalledApps(): AppDefinitionExtended[] {
-    return [...this.apps];
+    return this.apps.map(app => this.withResolvedIcon(app));
   }
 
   getAppById(id: string): AppDefinitionExtended | undefined {
-    return this.apps.find(a => a.id === id);
+    const app = this.apps.find(a => a.id === id);
+    return app ? this.withResolvedIcon(app) : undefined;
   }
 
   getAppsForFileType(fileType: string): AppDefinitionExtended[] {

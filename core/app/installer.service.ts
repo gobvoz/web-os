@@ -82,8 +82,7 @@ export class InstallerService {
       // Try to copy the whole app folder from the provided VFS path into the runtime apps folder
       // so that runtime lookups that expect files under /apps/{user|system}/{id} will succeed.
       try {
-        const targetType = opts?.source === 'system' ? 'system' : 'user';
-        const targetFolder = `/apps/${targetType}/${appId}`;
+        const targetFolder = `/apps/${appId}`;
 
         // derive source folder (parent of manifest)
         const srcNormalized = path.replace(/\\/g, '/');

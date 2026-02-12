@@ -28,7 +28,7 @@ export class ManifestHasher {
     const normalized: any = { id, name, entry };
     if (version !== undefined) normalized.version = version;
     if (description !== undefined) normalized.description = description;
-    if (system !== undefined) normalized.system = system;
+    if (system === true) normalized.system = true;
     if (icon !== undefined) normalized.icon = icon;
     if (styles !== undefined) normalized.styles = styles;
     if (pinnedToTaskbar !== undefined) normalized.pinnedToTaskbar = pinnedToTaskbar;

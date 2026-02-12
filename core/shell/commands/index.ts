@@ -29,6 +29,7 @@ import { createKillCommand } from './process/kill';
 import { createSleepCommand } from './process/sleep';
 // System apps
 import { createAppsCommand } from './system/apps';
+import { createAppCommand } from './system/app';
 
 // Users
 import { createWhoamiCommand } from './users/whoami';
@@ -123,6 +124,7 @@ export function registerBuiltInCommands(shell: ShellService, vfs: VFSDriver, ker
   shell.registerCommand(createPsCommand(kernel));
   shell.registerCommand(createKillCommand(kernel));
   shell.registerCommand(createAppsCommand(kernel));
+  shell.registerCommand(createAppCommand(kernel, vfs));
   shell.registerCommand(createTopCommand());
   shell.registerCommand(createSleepCommand());
   shell.registerCommand(createUnameCommand());

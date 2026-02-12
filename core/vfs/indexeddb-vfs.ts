@@ -84,14 +84,34 @@ export class IndexedDBVFS implements VFSDriver {
       throw new Error("Path must start with '/'");
     }
 
-    // Normalize path (remove duplicate slashes)
-    const normalizedPath = path.replace(/\/+/g, '/');
+    // Normalize path (remove duplicate slashes, trailing slash)
+    const normalizedPath = path.replace(/\/+/g, '/').replace(/\/$/, '') || '/';
 
     const existing = await this.get(normalizedPath);
     if (existing) return;
 
+    // Ensure all parent directories exist (mkdir -p behavior)
+    const parts = normalizedPath.split('/').filter(Boolean);
+    let current = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      current += '/' + parts[i];
+      const parentExists = await this.get(current);
+      if (!parentExists) {
+        const now = Date.now();
+        await this.put({
+          path: current,
+          name: parts[i],
+          parent: current.split('/').slice(0, -1).join('/') || '/',
+          type: 'dir',
+          content: null,
+          createdAt: now,
+          modifiedAt: now,
+        });
+      }
+    }
+
     const now = Date.now();
-    const name = normalizedPath.split('/').pop() || '';
+    const name = parts[parts.length - 1] || '';
     const parent = normalizedPath.split('/').slice(0, -1).join('/') || '/';
 
     await this.put({

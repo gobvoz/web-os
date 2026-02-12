@@ -97,12 +97,11 @@ export class AppInstallManager {
       pendingApproval: false,
     };
 
-    // Validate and resolve icon
+    // Validate app id
     const validation = this.validation.validateAppId(meta.id);
     if (!validation.valid) {
       throw new Error(validation.error);
     }
-    this.validation.resolveIconPath(meta);
 
     rec.status = 'done';
     rec.updatedAt = Date.now();
