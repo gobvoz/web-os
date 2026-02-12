@@ -212,7 +212,7 @@ export default function AppManager(api: {
 
     const items: Array<{ label?: string; action?: () => void; separator?: boolean }> = [
       {
-        label: 'Launch',
+        label: '▶ Run App',
         action: () => api.ipc.send('kernel:app:launch', { appId: app.id }),
       },
       { separator: true },

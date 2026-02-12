@@ -199,18 +199,27 @@ export default async function (api: any) {
         else api.ipc.send('open-file', { path: child.path }, 'app:file-manager');
       };
 
-      div.oncontextmenu = e => {
+      div.oncontextmenu = async e => {
         e.preventDefault();
 
-        createContextMenu(
-          [
-            { label: 'Rename', action: () => renameFile(child) },
-            { label: 'Delete', action: () => deleteFile(child) },
-            { label: 'Properties', action: () => showProperties(child) },
-          ],
-          e.clientX,
-          e.clientY,
-        );
+        const menuItems: Array<{ label?: string; action?: () => void; separator?: boolean }> = [
+          { label: 'Rename', action: () => renameFile(child) },
+          { label: 'Delete', action: () => deleteFile(child) },
+          { label: 'Properties', action: () => showProperties(child) },
+          { separator: true },
+        ];
+
+        // App integration: detect manifest.json or app folder
+        const appFolder = await detectAppFolder(child);
+        if (appFolder) {
+          menuItems.unshift(
+            { label: '▶ Run App', action: () => runApp(appFolder) },
+            { label: '⬇ Install App', action: () => installApp(appFolder) },
+            { separator: true },
+          );
+        }
+
+        createContextMenu(menuItems, e.clientX, e.clientY);
       };
 
       filePanel.appendChild(div);
@@ -249,7 +258,11 @@ export default async function (api: any) {
     });
   }
 
-  function createContextMenu(items: { label: string; action: () => void }[], x: number, y: number) {
+  function createContextMenu(
+    items: Array<{ label?: string; action?: () => void; separator?: boolean }>,
+    x: number,
+    y: number,
+  ) {
     // remove old menu if exists
     const oldMenu = document.getElementById('context-menu');
     if (oldMenu) oldMenu.remove();
@@ -267,20 +280,27 @@ export default async function (api: any) {
     menu.style.fontFamily = 'monospace';
 
     items.forEach(item => {
-      const div = document.createElement('div');
-      div.textContent = item.label;
-      div.style.padding = '5px 10px';
-      div.style.cursor = 'pointer';
+      if (item.separator) {
+        const sep = document.createElement('div');
+        sep.style.height = '1px';
+        sep.style.background = '#444';
+        sep.style.margin = '2px 0';
+        menu.appendChild(sep);
+      } else {
+        const div = document.createElement('div');
+        div.textContent = item.label;
+        div.style.padding = '5px 10px';
+        div.style.cursor = 'pointer';
 
-      div.onmouseenter = () => (div.style.backgroundColor = '#505050');
-      div.onmouseleave = () => (div.style.backgroundColor = '');
+        div.onmouseenter = () => (div.style.backgroundColor = '#505050');
+        div.onmouseleave = () => (div.style.backgroundColor = '');
+        div.onclick = () => {
+          item.action();
+          menu.remove();
+        };
 
-      div.onclick = () => {
-        item.action();
-        menu.remove();
-      };
-
-      menu.appendChild(div);
+        menu.appendChild(div);
+      }
     });
 
     document.body.appendChild(menu);
@@ -428,6 +448,55 @@ export default async function (api: any) {
         stats.modifiedAt,
       ).toLocaleString()}`,
     );
+  }
+
+  // ------------------------------
+  // App detection & launch
+  // ------------------------------
+
+  /**
+   * Detect if a file/folder is an app (has manifest.json).
+   * Returns the app folder path, or null if not an app.
+   */
+  async function detectAppFolder(child: any): Promise<string | null> {
+    if (child.type === 'file' && child.name === 'manifest.json') {
+      // manifest.json itself — app folder is the parent
+      const parent = child.path.substring(0, child.path.lastIndexOf('/')) || '/';
+      return parent;
+    }
+
+    if (child.type === 'dir') {
+      // Check if folder contains manifest.json
+      const manifestPath = child.path + '/manifest.json';
+      const content = await api.vfs.readFile(manifestPath);
+      if (content) return child.path;
+    }
+
+    return null;
+  }
+
+  async function runApp(appFolder: string) {
+    try {
+      const result = await api.shell.execute(`app run ${appFolder}`);
+      if (result.exitCode !== 0) {
+        await api.ui.dialog.alert(`Run failed: ${result.stderr}`);
+      }
+    } catch (err) {
+      await api.ui.dialog.alert(`Error: ${err}`);
+    }
+  }
+
+  async function installApp(appFolder: string) {
+    try {
+      const result = await api.shell.execute(`app install ${appFolder}`);
+      if (result.exitCode !== 0) {
+        await api.ui.dialog.alert(`Install failed: ${result.stderr}`);
+      } else {
+        await api.ui.dialog.alert(result.stdout);
+      }
+    } catch (err) {
+      await api.ui.dialog.alert(`Error: ${err}`);
+    }
   }
 
   // ------------------------------
